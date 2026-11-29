@@ -1,6 +1,6 @@
 # Odense Monster League — Game Design Document
 
-Version 1.32 · Nov 29, 2026 · maintained in the repository (see Change log)
+Version 1.33 · Nov 29, 2026 · maintained in the repository (see Change log)
 
 ## Overview
 
@@ -378,7 +378,7 @@ Locked layers are shown on the map (rustling trees, rings on water, a stone glyp
 | --- | --- | --- |
 | Map | Main screen while walking | Player figure + 40 m battle ring, region, district and zone borders, routes with their walked part, wild areas, POI stamps, Journal card, Nearby strip, menu button |
 | Battle | Turn-based fight | Both creatures with HP bars and status; 2×2 move grid in the bottom third; Switch / Bag / Run row; event text line. Choosing a creature (switch, item) shows low cards two to a row (sprite left; name, HP bar, level and HP), so a team of six fits without scrolling; an item's HP bar and number slide up together (about 0.8 s) starting with the "Used …" message, then the picker closes (v1.32) |
-| Team | View and order up to 6 creatures | Sprite cards in two columns (v1.26): the types as short labels in the top-left corner and the ≡ drag handle in the top-right one, then sprite, name, level and HP (v1.32); tap for details, moves, field ability. Drag a card by its ≡ onto any part of another card: the card follows the finger, the other one lights up, and letting go swaps the two (v1.32) |
+| Team | View and order up to 6 creatures | Sprite cards in two columns (v1.26): the types as short labels in the top-left corner and the ≡ drag handle in the top-right one, then sprite, name, level and HP (v1.32); tap for details, moves, field ability. Drag a card by its ≡ onto any part of another card's place: the card follows the finger and the card under it slides quickly to the dragged card's place, so every creature stays in sight and the new order shows before you let go; moving on slides it back and the next one over; letting go swaps the two (v1.33) |
 | Creature detail | Stats and moves | Attack, Defence and Speed as bars with their values, each against the most any creature has at its level (v1.29: one set of values; the strengths are in them; HP is beside the sprite), types, XP bar, Glimmer (v1.23), the moves two by two (type colour, PP), each with its own ? that opens a small window explaining only that move (power, accuracy, effects; v1.29), no storage buttons (creatures go in and out of storage only in the Storage menu, v1.29), evolution hint |
 | Storage | Creatures beyond 6 | The team and the stored creatures, two to a row, on the same cards as the Team menu (types in the corner and HP, v1.32); the only place creatures go in and out (v1.29). A tap asks ("Put X in storage?" / "Take X out?") and then says what happened; taking out with a full team asks which team creature swaps places (v1.31). The team is reordered here too, as in the Team menu |
 | Bag | Items | Grouped list with the skilling balance and an icon per item (v1.26); using one opens the creatures as sprite cards in two columns, and the chosen one's HP bar slides up to its new value (no message); the picker stays open until the player closes it (v1.27) |
@@ -623,6 +623,7 @@ M1.7 (done, 148 tests): field abilities are data in `field-abilities.json`; a fr
 
 | Version | Date | Changes |
 | --- | --- | --- |
+| 1.33 | 2026-11-29 | Team order: while dragging, the card under the finger slides to the dragged card's place (no highlight), so every creature stays in sight and the order after the drop shows |
 | 1.32 | 2026-11-29 | Spring Dew: an item that gives each move 10 PP back (markets, 300; a Settings test item); team order: dropping a card on another swaps the two (any part of the card counts, the card follows the finger); Team and Storage cards show the types in the top-left corner and HP; battle pickers use low cards so six fit, and an item's HP bar and number slide up with the "Used …" message; pressing and holding no longer gives a vibration (no text selection or long-press menu outside text fields) |
 | 1.31 | 2026-11-28 | Creatures live 1 hour, changing a quarter every 15 minutes, the same for every player (no personal hold); the 40 m ring always has the same dashes; one-finger turning goes the right way; Storage asks on a tap (put in / take out / swap) and keeps types on its cards; the team is reordered by dragging (Team and Storage), no "put first" button; battle: creatures picked by sprite, an item shows the HP rising then the picker closes, a swap closes the picker and shows the new moves at once |
 | 1.30 | 2026-11-27 | Every passing message on the game view (walk closer, finds, too wild, no signal, saved creatures, location off) sits above the satchel with the place and result cards, in one card style; the top of the screen keeps only the always-visible buttons, for looking around. Storage: two mode buttons, two columns |

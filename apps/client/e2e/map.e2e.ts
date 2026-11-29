@@ -1570,14 +1570,38 @@ test('a creature page explains one move at a time; storage is where creatures go
     [n[a], n[b]] = [n[b]!, n[a]!];
     return n;
   };
+  // the card under the finger slides to the dragged card's place (every creature stays in
+  // sight); moving on slides it back and the next one over; letting go swaps the two
   let o = await order();
-  await dragOnto(0, 2, async () => {
-    await expect(page.locator('[data-reorder="2"]').first()).toHaveClass(/drop-target/);
-    await expect(page.locator('[data-reorder="0"]').first()).toHaveClass(/dragging/);
+  const card = (i: number) => page.locator(`[data-reorder="${i}"]`).first();
+  await card(2).evaluate((e) => e.scrollIntoView({ block: 'center' }));
+  const box = async (i: number) => (await card(i).boundingBox())!;
+  const home = [await box(0), await box(1), await box(2), await box(3)];
+  const near = async (i: number, at: { x: number; y: number }) =>
+    expect
+      .poll(async () => {
+        const b = await box(i);
+        return Math.hypot(b.x - at.x, b.y - at.y);
+      })
+      .toBeLessThan(2);
+  const g0 = (await page.getByTestId('drag-0').first().boundingBox())!;
+  await page.mouse.move(g0.x + g0.width / 2, g0.y + g0.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(home[2]!.x + home[2]!.width * 0.3, home[2]!.y + home[2]!.height * 0.75, {
+    steps: 12,
   });
-  expect(await order()).toEqual(swapped(o, 0, 2));
-  // no highlight is left behind
-  await expect(page.locator('.drop-target, .dragging')).toHaveCount(0);
+  await expect(card(0)).toHaveClass(/dragging/);
+  await near(2, home[0]!);
+  await page.mouse.move(home[3]!.x + home[3]!.width * 0.7, home[3]!.y + home[3]!.height * 0.75, {
+    steps: 8,
+  });
+  await near(2, home[2]!);
+  await near(3, home[0]!);
+  await page.mouse.up();
+  expect(await order()).toEqual(swapped(o, 0, 3));
+  // nothing left shifted or lifted: every card stands in its own place
+  await expect(page.locator('.drop-target, .dragging, .reorder-live')).toHaveCount(0);
+  for (const i of [0, 1, 2, 3]) await near(i, home[i]!);
   o = await order();
   await dragOnto(4, 2);
   expect(await order()).toEqual(swapped(o, 4, 2));

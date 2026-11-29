@@ -2161,3 +2161,11 @@ length, position resolution and spawn tables>`.
     to see: it began after a full message (about 1 s) and took 0.35 s; now the bar and
     `CountUp` number start with "Used …" (the item's next event for that creature is looked
     up) and take `HP_SLIDE_MS` 800 ms × speed factor.
+- **D205. The swap shows before the drop** (owner, GDD v1.33). While a team card is dragged
+  the card under the finger gets a `transform` to the dragged card's place (`.reorder-live`,
+  0.16 s, none with reduced motion) instead of a highlight, so no creature is hidden. Which
+  card is under the finger is judged against the places the cards had when the drag began
+  (`slots`), not `elementFromPoint`: the card that slid away leaves its place empty, which
+  would make it slide back and forth. On the drop the cards lose `.reorder-live` and their
+  transforms in the same render as the swap, so with no transition left they stand in their
+  new places without a jump.

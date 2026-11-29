@@ -2675,10 +2675,15 @@ img.shiny,
   box-shadow: var(--shadow-3);
   pointer-events: none;
 }
-/* the card it will swap with */
-.creature-card.drop-target {
-  border-color: var(--leaf);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--leaf) 35%, transparent);
+/* while a drag is on, the other cards slide (fast) to and from the dragged card's place;
+   the card that will swap with it shows there, so every creature stays in sight (owner) */
+.creature-card.reorder-live {
+  transition: transform 0.16s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .creature-card.reorder-live {
+    transition: none;
+  }
 }
 /* types in the top-left corner (owner), mirroring the ≡ handle in the top-right one: the
    first label's middle is at the height of the ≡'s middle (the handle is 32 px at top 4px
