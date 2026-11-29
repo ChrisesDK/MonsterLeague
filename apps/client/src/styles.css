@@ -2673,12 +2673,12 @@ img.shiny,
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--leaf) 35%, transparent);
 }
 /* types in the top-left corner (owner), mirroring the ≡ handle in the top-right one: the
-   same gap to the card's top and side edges as the ≡ lines (they sit 15.8 px down and 13.3 px
-   in from the padding edge: the 32 px handle at 4 px, its 20 px grip centred, lines from
-   y 8 and to x 19 of 24, stroke 2) */
+   first label's middle is at the height of the ≡'s middle (the handle is 32 px at top 4px
+   with its grip centred; a label is 20 px high), and it is as far from the side as the ≡
+   lines (13.3 px in from the padding edge: the grip's lines end at x 19 of 24, stroke 2) */
 .corner-types {
   position: absolute;
-  top: 15.8px;
+  top: calc(4px + (32px - 20px) / 2);
   left: 13.3px;
   display: flex;
   flex-direction: column;
@@ -2687,11 +2687,15 @@ img.shiny,
   pointer-events: none;
 }
 .corner-type {
-  padding: 1px 6px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 6px;
   border-radius: 6px;
   font-size: 0.66rem;
   font-weight: 700;
-  line-height: 1.4;
+  line-height: 1;
   color: #fff;
   background: var(--type-color);
   border: 1px solid rgba(0, 0, 0, 0.3);
