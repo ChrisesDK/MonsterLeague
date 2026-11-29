@@ -155,19 +155,25 @@ export function HabitatChips({
   );
 }
 
-/** A creature's types as small coloured labels (owner: on the storage cards). */
-export function MiniTypes({ speciesId, dex, t }: { speciesId: string; dex: Dex; t: Translate }) {
+/**
+ * A creature's types as short coloured labels in a card's top-left corner (owner: types and
+ * HP on every Team and Storage card without making it bigger; the ≡ handle is in the other
+ * corner). The full type name is the label's title and accessible name.
+ */
+export function CornerTypes({ speciesId, dex, t }: { speciesId: string; dex: Dex; t: Translate }) {
   const s = dex.species[speciesId];
   if (!s) return null;
   return (
-    <span className="mini-types" data-testid="mini-types">
+    <span className="corner-types" data-testid="corner-types">
       {s.types.map((ty) => (
         <span
           key={ty}
-          className="type-chip mini"
+          className="corner-type"
+          title={t(`type.${ty}.name`)}
+          aria-label={t(`type.${ty}.name`)}
           style={{ '--type-color': dex.typeColors[ty] } as CSSProperties}
         >
-          {t(`type.${ty}.name`)}
+          {t(`type.${ty}.icon`)}
         </span>
       ))}
     </span>

@@ -2132,3 +2132,32 @@ length, position resolution and spawn tables>`.
     plays); a charm closes the bag at once; an item on a creature keeps the picker until its
     heal (or cure) event, slides the card's HP (450 ms) and holds 500 ms (both halved at
     fast speed), then closes to the greyed moves while the opponent acts.
+- **D204. Spring Dew, swap on drop, corner types, low battle cards, no long-press buzz**
+  (owner, GDD v1.32).
+  - Long press: Android buzzed when the browser began a text selection or its context menu
+    (nothing opened). `ui/longPress.ts` cancels `contextmenu` outside `input`, `textarea`,
+    `select` and `contenteditable`; `body` has `user-select: none` and
+    `-webkit-touch-callout: none`, text fields get them back.
+  - Spring Dew (`spring_dew`, item kind `pp`, `amount` 10): each move gets `amount` PP back,
+    capped at the move's PP. Legal in battle (engine `getLegalActions`) and outside it
+    (`canUseItem`) only for a creature that isn't fainted and has a move below its maximum.
+    The engine reports `pp_restored` with each move's PP afterwards. Not in route finds or
+    rest stops (their lists are fixed); markets sell it (no badge). AIs never carry it.
+  - Team order: `swapInTeam` replaces `moveInTeam` (owner: dragging 5 onto 3 should swap
+    them, not shift 3 and 4 along). `useReorder` follows the pointer on `window` from the
+    handle's `pointerdown`: before, the handle held pointer capture, and when a live reorder
+    moved it in the page the browser let go, so only moves over another handle were seen
+    and the release (and the highlight's end) could be lost. Nothing changes until the drop;
+    the dragged card follows the finger with `pointer-events: none` so `elementFromPoint`
+    finds the card below (any part of it); that card gets `.drop-target`.
+  - Cards: `CornerTypes` (the 3-letter type labels) in the top-left corner, mirroring the
+    handle; HP on every Team and Storage card; `user-select: none` on cards. The bag picker
+    and the battle picker show the total PP when the item gives PP back.
+  - Battle picker: of the three options (3 × 2 grid, a taller pop-up, lower cards) lower
+    cards in two columns won: a 3 × 2 grid would put creature 5 where the Team menu doesn't
+    and leaves no room for long nicknames; a taller pop-up hides the battle. Each card is a
+    40 px sprite beside name, HP bar and "Level · HP" (six cards and Back fit in the
+    panel's 45 dvh on a 390 × 844 phone, checked in e2e). The HP slide was there but hard
+    to see: it began after a full message (about 1 s) and took 0.35 s; now the bar and
+    `CountUp` number start with "Used …" (the item's next event for that creature is looked
+    up) and take `HP_SLIDE_MS` 800 ms × speed factor.

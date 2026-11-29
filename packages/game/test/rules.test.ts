@@ -21,7 +21,7 @@ import {
   arenaReady,
   isDistrictOpen,
   isZoneOpen,
-  moveInTeam,
+  swapInTeam,
   moveToStorage,
   moveToTeam,
   newSave,
@@ -356,6 +356,19 @@ describe('items outside battle', () => {
     expect(save.bag).toEqual({ small_tonic: 0, clear_drops: 0, revive_leaf: 0 });
   });
 
+  it('Spring Dew gives each move 10 PP back, only when a move has used some', () => {
+    let save = chooseStarter(newSave(SEED), 'gnistkat');
+    const c = save.team[0]!;
+    const max = c.moves.map((m) => content.moves[m.moveId]!.pp);
+    save = { ...save, bag: { spring_dew: 2 } };
+    expect(canUseItem(c, 'spring_dew')).toBe(false);
+    save = { ...save, team: [{ ...c, moves: c.moves.map((m) => ({ ...m, pp: 0 })) }] };
+    expect(canUseItem(save.team[0]!, 'spring_dew')).toBe(true);
+    save = applyItem(save, 'spring_dew', c.uid);
+    expect(save.team[0]!.moves.map((m) => m.pp)).toEqual(max.map((x) => Math.min(x, 10)));
+    expect(save.bag.spring_dew).toBe(1);
+  });
+
   it('Revive Blossom (test item from Settings) revives with full HP, only when fainted', () => {
     let save = chooseStarter(newSave(SEED), 'gnistkat');
     const uid = save.team[0]!.uid;
@@ -467,7 +480,7 @@ describe('field abilities', () => {
 });
 
 describe('team order (owner: drag to reorder)', () => {
-  it('moves a creature from one place to another, keeping the rest in order', () => {
+  it('swaps the dragged creature with the one it is dropped on; the rest stay put', () => {
     let save: SaveGame = { ...chooseStarter(newSave(SEED), 'gnistkat'), onboarding: 'done' };
     save = {
       ...save,
@@ -475,9 +488,9 @@ describe('team order (owner: drag to reorder)', () => {
     };
     const ids = (s: SaveGame) => s.team.map((c) => c.uid);
     const first = ids(save)[0]!;
-    expect(ids(moveInTeam(save, 0, 2))).toEqual(['a', 'b', first]);
-    expect(ids(moveInTeam(save, 2, 0))).toEqual(['b', first, 'a']);
-    expect(moveInTeam(save, 1, 1)).toBe(save);
-    expect(moveInTeam(save, 0, 9)).toBe(save);
+    expect(ids(swapInTeam(save, 0, 2))).toEqual(['b', 'a', first]);
+    expect(ids(swapInTeam(save, 2, 0))).toEqual(['b', 'a', first]);
+    expect(swapInTeam(save, 1, 1)).toBe(save);
+    expect(swapInTeam(save, 0, 9)).toBe(save);
   });
 });

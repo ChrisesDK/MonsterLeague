@@ -45,6 +45,8 @@ export function eventText(event: BattleEvent, state: BattleState, t: Translate):
         name: nameOf(event.uid),
         status: t(`status.${event.status}`),
       });
+    case 'pp_restored':
+      return t('event.pp_restored', { name: nameOf(event.uid) });
     case 'status_cured':
       return t('event.status_cured', {
         name: nameOf(event.uid),

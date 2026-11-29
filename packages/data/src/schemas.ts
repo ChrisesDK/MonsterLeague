@@ -131,6 +131,16 @@ export const ItemSchema = z.discriminatedUnion('kind', [
     })
     .strict(),
   z.object({ id, kind: z.literal('cure'), ...market, placeholder }).strict(),
+  /** Gives each of a creature's moves `amount` PP back, up to its maximum (Spring Dew). */
+  z
+    .object({
+      id,
+      kind: z.literal('pp'),
+      amount: z.number().int().min(1),
+      ...market,
+      placeholder,
+    })
+    .strict(),
   z
     .object({
       id,

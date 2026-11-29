@@ -26,7 +26,7 @@ import {
   sellPrice,
   fieldAbilitiesUnlocked,
   forgetFieldAbility,
-  moveInTeam,
+  swapInTeam,
   moveToStorage,
   moveToTeam,
   obedienceLevel,
@@ -51,7 +51,7 @@ import { Icon, type IconName } from '../ui/icons';
 import { ItemIcon } from '../ui/itemIcons';
 import { InstallButton } from '../ui/InstallButton';
 import { SpawnHeatMap } from './SpawnHeatMap';
-import { FormSwitch, HabitatChips, MiniTypes, TypeChips } from './speciesBits';
+import { CornerTypes, FormSwitch, HabitatChips, TypeChips } from './speciesBits';
 import { Grip, useReorder } from './reorder';
 import { useBackHandler } from '../ui/backStack';
 import { goalProgress, goalTitle } from './goalText';
@@ -203,6 +203,18 @@ function HpLine({ c, t }: { c: CreatureInstance; t: Translate }) {
   );
 }
 
+/** All the moves' PP together, for an item that gives PP back. */
+function PpLine({ c, t }: { c: CreatureInstance; t: Translate }) {
+  const dex = useContext(RegionDex);
+  const pp = c.moves.reduce((a, m) => a + m.pp, 0);
+  const max = c.moves.reduce((a, m) => a + (dex.moves[m.moveId]?.pp ?? 0), 0);
+  return (
+    <span className="muted small pp-line" data-testid={`pp-${c.uid}`}>
+      {t('ui.pp', { pp, max })}
+    </span>
+  );
+}
+
 function CreatureRow({
   c,
   t,
@@ -210,9 +222,9 @@ function CreatureRow({
   testId,
   card = false,
   handle,
-  types = false,
   reorder,
-  dragging = false,
+  drag,
+  pp = false,
 }: {
   c: CreatureInstance;
   t: Translate;
@@ -222,20 +234,24 @@ function CreatureRow({
   card?: boolean;
   /** The drag handle's props (team order, owner). */
   handle?: ReturnType<ReturnType<typeof useReorder>['handle']>;
-  /** Types instead of HP (owner: the storage cards). */
-  types?: boolean;
   /** This card's place in the team (a drop target while dragging). */
   reorder?: number;
-  dragging?: boolean;
+  /** Its look while a drag is on (useReorder's cardProps). */
+  drag?: { className?: string; style?: CSSProperties };
+  /** Also the moves' PP (an item that gives PP back is being used). */
+  pp?: boolean;
 }) {
   const dex = useContext(RegionDex);
   return (
     <button
-      className={`${card ? 'creature-card' : 'btn list-btn creature-row'}${dragging ? ' dragging' : ''}`}
+      className={`${card ? 'creature-card' : 'btn list-btn creature-row'}${drag?.className ? ` ${drag.className}` : ''}`}
+      style={drag?.style}
       data-testid={testId}
       data-reorder={reorder}
       onClick={onClick}
     >
+      {/* owner: the types in the top-left corner, the drag handle in the top-right one */}
+      {card && <CornerTypes speciesId={c.speciesId} dex={dex} t={t} />}
       {handle && (
         <span {...handle}>
           <Grip />
@@ -251,7 +267,8 @@ function CreatureRow({
           {t('ui.level')} {c.level}
           {c.fieldAbility ? ` · ${t(`fieldAbility.${c.fieldAbility}.name`)}` : ''}
         </span>
-        {types ? <MiniTypes speciesId={c.speciesId} dex={dex} t={t} /> : <HpLine c={c} t={t} />}
+        <HpLine c={c} t={t} />
+        {pp && <PpLine c={c} t={t} />}
       </span>
     </button>
   );
@@ -562,7 +579,7 @@ function TeamScreen({
   onBack: () => void;
   onScreen: (s: ScreenId) => void;
 }) {
-  const { dragging, handle } = useReorder((from, to) => update((s) => moveInTeam(s, from, to)));
+  const { handle, cardProps } = useReorder((a, b) => update((s) => swapInTeam(s, a, b)));
   return (
     <Shell t={t} title={t('menu.team')} onBack={onBack} testId="screen-team">
       <p className="muted small">{t('team.obedience', { level: obedienceLevel(save.badges) })}</p>
@@ -575,7 +592,7 @@ function TeamScreen({
             card
             testId={`team-${i}`}
             reorder={i}
-            dragging={dragging === i}
+            drag={cardProps(i)}
             handle={save.team.length > 1 ? handle(i, t) : undefined}
             onClick={() => onScreen(`creature:${c.uid}`)}
           />
@@ -612,7 +629,7 @@ function StorageScreen({
 }) {
   const [step, setStep] = useState<StorageStep | null>(null);
   useBackHandler(step !== null, () => setStep(null));
-  const { dragging, handle } = useReorder((from, to) => update((s) => moveInTeam(s, from, to)));
+  const { handle, cardProps } = useReorder((a, b) => update((s) => swapInTeam(s, a, b)));
   const find = (uid: string) => [...save.team, ...save.storage].find((c) => c.uid === uid);
   const name = (uid: string) => {
     const c = find(uid);
@@ -748,10 +765,9 @@ function StorageScreen({
             c={c}
             t={t}
             card
-            types
             testId={`storage-team-${c.uid}`}
             reorder={i}
-            dragging={dragging === i}
+            drag={cardProps(i)}
             handle={save.team.length > 1 ? handle(i, t) : undefined}
             onClick={() => setStep({ kind: 'askStore', uid: c.uid })}
           />
@@ -768,7 +784,6 @@ function StorageScreen({
               c={c}
               t={t}
               card
-              types
               testId={`storage-box-${c.uid}`}
               onClick={() => setStep({ kind: 'askTake', uid: c.uid })}
             />
@@ -853,6 +868,7 @@ function BagScreen({
                   <img src={spriteUrl(c.speciesId)} alt="" className={c.shiny ? 'shiny' : ''} />
                   <strong>{creatureName(c, t)}</strong>
                   <HpLine c={c} t={t} />
+                  {dex.items[using]?.kind === 'pp' && <PpLine c={c} t={t} />}
                 </button>
               ))}
             </div>
@@ -1579,7 +1595,7 @@ function SettingsScreen({
  * testing shouldn't stall on running out of charms or tonics, so the player can add them
  * here. Remove once the game hands them out.
  */
-const TEST_ITEMS = ['revive_blossom', 'basic_charm', 'small_tonic'] as const;
+const TEST_ITEMS = ['revive_blossom', 'spring_dew', 'basic_charm', 'small_tonic'] as const;
 function TestItems({
   t,
   save,

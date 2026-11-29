@@ -132,6 +132,8 @@ export type BattleEvent =
   | ({ type: 'stat_change'; stat: StageStat; stages: number; stage: number } & Who)
   | ({ type: 'no_effect' } & Who)
   | ({ type: 'heal'; amount: number; hp: number; maxHp: number } & Who)
+  /** PP given back by an item: each move's PP afterwards (same order as its moves). */
+  | ({ type: 'pp_restored'; pp: number[] } & Who)
   | ({ type: 'faint' } & Who)
   | { type: 'switch'; side: SideIndex; fromUid: string; uid: string; index: number }
   | ({ type: 'item_used'; itemId: string } & Who)

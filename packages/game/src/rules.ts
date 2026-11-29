@@ -695,6 +695,8 @@ export function canUseItem(c: CreatureInstance, itemId: string, dex: Dex = conte
       return c.hp > 0 && c.status !== null;
     case 'revive':
       return c.hp <= 0;
+    case 'pp':
+      return c.hp > 0 && c.moves.some((m) => m.pp < (dex.moves[m.moveId]?.pp ?? 0));
     default:
       return false;
   }
@@ -715,7 +717,7 @@ export function addToBag(
   return { ...save, bag: { ...save.bag, [itemId]: (save.bag[itemId] ?? 0) + n } };
 }
 
-/** Uses a tonic, clear drops or revive item on a team or storage creature (by uid). */
+/** Uses a tonic, clear drops, Spring Dew or revive item on a team or storage creature (by uid). */
 export function applyItem(
   save: SaveGame,
   itemId: string,
@@ -733,6 +735,14 @@ export function applyItem(
     if (item.kind === 'cure') return { ...c, status: null, statusTurns: 0 };
     if (item.kind === 'revive')
       return { ...c, hp: Math.max(1, Math.floor((max * item.percent) / 100)) };
+    if (item.kind === 'pp')
+      return {
+        ...c,
+        moves: c.moves.map((m) => ({
+          ...m,
+          pp: Math.min(dex.moves[m.moveId]!.pp, m.pp + item.amount),
+        })),
+      };
     return c;
   };
   const inTeam = save.team.some((c) => c.uid === uid);
@@ -774,13 +784,12 @@ export function swapWithStorage(save: SaveGame, teamUid: string, storageUid: str
   };
 }
 
-/** Moves the team creature at `from` to `to` (owner: drag to reorder; the first leads). */
-export function moveInTeam(save: SaveGame, from: number, to: number): SaveGame {
+/** Swaps two team creatures (owner: drag one onto another; the first leads in battle). */
+export function swapInTeam(save: SaveGame, a: number, b: number): SaveGame {
   const n = save.team.length;
-  if (from === to || from < 0 || to < 0 || from >= n || to >= n) return save;
+  if (a === b || a < 0 || b < 0 || a >= n || b >= n) return save;
   const team = [...save.team];
-  const [c] = team.splice(from, 1);
-  team.splice(to, 0, c!);
+  [team[a], team[b]] = [team[b]!, team[a]!];
   return { ...save, team };
 }
 

@@ -2081,6 +2081,21 @@ html,
 body {
   overscroll-behavior: none;
 }
+/* No text selection or long-press callout outside text fields (owner: pressing and holding
+   anywhere gave a vibration and nothing else; see ui/longPress.ts). */
+body {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+input,
+textarea,
+select,
+[contenteditable='true'] {
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-touch-callout: default;
+}
 /* MapLibre's own CSS (loaded later) sets `pan-x pan-y` when drag-panning is off, which hands
    one-finger drags to the browser; these selectors are more specific on purpose. */
 .map-screen,
@@ -2621,6 +2636,9 @@ img.shiny,
 /* team order: the ≡ handle in a card's corner (owner) */
 .creature-card {
   position: relative;
+  /* a drag over the cards must not select their text */
+  user-select: none;
+  -webkit-user-select: none;
 }
 .drag-handle {
   position: absolute;
@@ -2635,20 +2653,45 @@ img.shiny,
   touch-action: none;
   cursor: grab;
 }
+.creature-card {
+  position: relative;
+  /* a drag over the cards must not select their text */
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* the card being dragged follows the finger and lets it through to the card below */
 .creature-card.dragging {
+  position: relative;
+  z-index: 5;
   border-color: var(--accent);
   box-shadow: var(--shadow-3);
-  transform: scale(1.03);
+  pointer-events: none;
 }
-.mini-types {
+/* the card it will swap with */
+.creature-card.drop-target {
+  border-color: var(--leaf);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--leaf) 35%, transparent);
+}
+/* types in the top-left corner (owner), mirroring the ≡ handle in the top-right one */
+.corner-types {
+  position: absolute;
+  top: 6px;
+  left: 6px;
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 3px;
+  pointer-events: none;
 }
-.type-chip.mini {
-  padding: 0 8px;
-  font-size: var(--fs-xs);
+.corner-type {
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #fff;
+  background: var(--type-color);
+  border: 1px solid rgba(0, 0, 0, 0.3);
 }
 
 /* battle: pick a creature by its sprite, two to a row (owner) */
@@ -2657,11 +2700,36 @@ img.shiny,
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--sp-2);
 }
+.battle-pick {
+  /* low cards (owner: six had to fit without scrolling): sprite left, name, bar, level + HP */
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  column-gap: var(--sp-2);
+  row-gap: 2px;
+  align-items: center;
+  padding: 6px var(--sp-2);
+  text-align: left;
+}
 .battle-pick img {
-  width: 48px;
-  height: 48px;
+  grid-row: 1 / span 3;
+  width: 40px;
+  height: 40px;
+}
+.battle-pick strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .battle-pick .hpbar {
   display: block;
-  margin-top: 2px;
+  height: 8px;
+  margin-top: 0;
+}
+.battle-pick .hpfill {
+  transition-timing-function: ease-in-out;
+}
+.battle-pick .pick-line {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

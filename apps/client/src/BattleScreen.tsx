@@ -59,7 +59,8 @@ interface Anim {
 
 const TEXT_MS = 750;
 /** The HP bar's slide (CSS .hpfill, 0.45 s) and the pause after it before the picker closes. */
-const HP_SLIDE_MS = 450;
+/** An item's HP slide on the picker (owner: it was too quick to see), then a short look. */
+const HP_SLIDE_MS = 800;
 const AFTER_ITEM_MS = 500;
 const SILENT_MS = 220;
 /** Fast speed: about half the delays (and half-length animations via CSS). */
@@ -140,6 +141,7 @@ export function BattleScreen({
   const itemTarget = useRef<string | null>(null);
   const [itemTargetUid, setItemTargetUid] = useState<string | null>(null);
   const [hpShown, setHpShown] = useState<Record<string, number>>({});
+  const [ppShown, setPpShown] = useState<Record<string, number[]>>({});
   const [sentIn, setSentIn] = useState<string | null>(null);
   /** Catch / level-up celebration over the stage (M2d feedback). */
   const [burst, setBurst] = useState<{ kind: 'catch' | 'levelUp'; n: number } | null>(null);
@@ -202,18 +204,29 @@ export function BattleScreen({
         setBurst({ kind: 'levelUp', n: ++animCounter.current });
         buzz('levelUp');
       }
-      if (!skip.current) await wait(text ? textMs : silentMs);
-      // an item on one of the player's creatures: its HP slides, a short pause, the picker
-      // closes and the moves show (greyed out while the turn plays on)
+      // an item on one of the player's creatures: its HP slides (starting with the message),
+      // a short pause, the picker closes and the moves show (greyed out while the turn plays on)
       const target = itemTarget.current;
-      if (
-        target &&
+      const forTarget =
+        target !== null &&
         'uid' in event &&
         event.uid === target &&
-        (event.type === 'heal' || event.type === 'status_cured')
-      ) {
-        if (event.type === 'heal') setHpShown((h) => ({ ...h, [target]: event.hp }));
-        await wait((HP_SLIDE_MS + AFTER_ITEM_MS) * factor);
+        (event.type === 'heal' || event.type === 'status_cured' || event.type === 'pp_restored');
+      // the slide starts with "Used … on …" (owner: it came a second late and too fast to see)
+      if (target !== null && event.type === 'item_used' && event.uid === target) {
+        // the item's own effect is the next event for that creature
+        const e = result.events
+          .slice(result.events.indexOf(event) + 1)
+          .find((x) => 'uid' in x && x.uid === target);
+        if (e?.type === 'heal') setHpShown((h) => ({ ...h, [target]: e.hp }));
+        if (e?.type === 'pp_restored') setPpShown((p) => ({ ...p, [target]: e.pp }));
+      }
+      const said = text ? textMs : silentMs;
+      if (!skip.current) await wait(said);
+      if (forTarget) {
+        // the slide began with the item message, a message ago
+        const slide = HP_SLIDE_MS * factor;
+        await wait(Math.max(0, slide - (skip.current ? 0 : 2 * said)) + AFTER_ITEM_MS * factor);
         itemTarget.current = null;
         setItemTargetUid(null);
         setPanel('main');
@@ -234,6 +247,7 @@ export function BattleScreen({
     itemTarget.current = null;
     setItemTargetUid(null);
     setHpShown({});
+    setPpShown({});
     setSentIn(null);
     setBusy(false);
   }
@@ -301,12 +315,15 @@ export function BattleScreen({
   ) => (
     <div className="list-panel">
       {title && <p className="panel-title">{title}</p>}
-      {/* owner: sprites, two to a row; the HP bar slides when an item is used */}
+      {/* owner: sprites, two to a row, low cards so a team of six fits without scrolling;
+          the HP bar and number slide up when an item is used */}
       <div className="battle-team">
         {me.team.map((c, i) => {
           const max = getMaxHp(c, dex);
           const hp = hpShown[c.uid] ?? c.hp;
           const pct = Math.max(0, Math.min(100, (100 * hp) / max));
+          const slideMs = HP_SLIDE_MS * factor;
+          const ppNow = ppShown[c.uid] ?? c.moves.map((m) => m.pp);
           return (
             <button
               key={c.uid}
@@ -320,17 +337,26 @@ export function BattleScreen({
                 {creatureName(c, t)}
                 {c.status && <span className="badge">{t(`status.short.${c.status}`)}</span>}
               </strong>
-              <span className="muted small">
-                {t('ui.level')} {c.level}
-              </span>
               <span className="hpbar">
                 <span
                   className={`hpfill ${pct > 50 ? 'ok' : pct > 20 ? 'warn' : 'low'}`}
-                  style={{ width: `${pct}%` }}
+                  style={{ width: `${pct}%`, transitionDuration: `${slideMs}ms` }}
                 />
               </span>
-              <span className="small" data-testid={`pick-hp-${c.uid}`}>
-                {hp}/{max}
+              <span className="muted small pick-line">
+                {t('ui.level')} {c.level} ·{' '}
+                <span data-testid={`pick-hp-${c.uid}`}>
+                  <CountUp value={hp} ms={slideMs} />/{max}
+                </span>
+                {pendingItem && dex.items[pendingItem]?.kind === 'pp' && (
+                  <span data-testid={`pick-pp-${c.uid}`}>
+                    {' · '}
+                    {t('ui.pp', {
+                      pp: ppNow.reduce((a, b) => a + b, 0),
+                      max: c.moves.reduce((a, m) => a + getMove(m.moveId).pp, 0),
+                    })}
+                  </span>
+                )}
               </span>
             </button>
           );
@@ -655,4 +681,31 @@ function Combatant({
       </div>
     </div>
   );
+}
+
+/** A number that counts to its new value over `ms` (the HP beside a sliding bar, owner). */
+function CountUp({ value, ms }: { value: number; ms: number }) {
+  const [shown, setShown] = useState(value);
+  const from = useRef(value);
+  useEffect(() => {
+    const start = from.current;
+    if (start === value || ms <= 0) {
+      from.current = value;
+      setShown(value);
+      return;
+    }
+    const t0 = performance.now();
+    let raf = 0;
+    const step = (now: number) => {
+      const k = Math.min(1, (now - t0) / ms);
+      const eased = 1 - (1 - k) * (1 - k);
+      const v = Math.round(start + (value - start) * eased);
+      from.current = v;
+      setShown(v);
+      if (k < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [value, ms]);
+  return <>{shown}</>;
 }

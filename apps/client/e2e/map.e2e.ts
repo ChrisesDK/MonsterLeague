@@ -1178,6 +1178,13 @@ test('Settings → Test items gives a Revive Blossom; the bag uses it to revive 
   );
   // the battle playtest sits above the walk test
   expect(order).toEqual(['setting-safety', 'setting-test-items', 'setting-mode', 'gate3-panel']);
+  // no long-press menu (and so no vibration) outside text fields (owner)
+  const menuBlocked = await page.evaluate(() => {
+    const ev = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+    document.querySelector('[data-testid="setting-test-items"]')!.dispatchEvent(ev);
+    return ev.defaultPrevented;
+  });
+  expect(menuBlocked).toBe(true);
   await page.getByTestId('get-revive_blossom').click();
   await expect(page.getByTestId('test-items-msg')).toContainText('Revive Blossom');
   expect((await dev()).bag.revive_blossom).toBe(1);
@@ -1185,6 +1192,9 @@ test('Settings → Test items gives a Revive Blossom; the bag uses it to revive 
   const before = (await dev()).bag;
   await page.getByTestId('get-basic_charm').click();
   await page.getByTestId('get-small_tonic').click();
+  // and Spring Dew, which gives each move PP back
+  await page.getByTestId('get-spring_dew').click();
+  await expect.poll(async () => (await dev()).bag.spring_dew).toBe((before.spring_dew ?? 0) + 1);
   await expect.poll(async () => (await dev()).bag.basic_charm).toBe((before.basic_charm ?? 0) + 1);
   expect((await dev()).bag.small_tonic).toBe((before.small_tonic ?? 0) + 1);
   // the bag: like a tonic, choose the creature; it comes back with full HP
@@ -1495,7 +1505,9 @@ test('a creature page explains one move at a time; storage is where creatures go
   await page.getByTestId('menu-storage').click();
   type S = { team: { uid: string }[]; storage: { uid: string }[] };
   const uid = ((await dev(page, 'save')) as S).team[1]!.uid;
-  await expect(page.getByTestId('mini-types').first()).toBeVisible();
+  // types in the corner and HP on every card (owner)
+  await expect(page.getByTestId('corner-types').first()).toBeVisible();
+  await expect(page.locator('#root .creature-card .hp-line').first()).toBeVisible();
   await page.getByTestId(`storage-team-${uid}`).click();
   await expect(page.getByTestId('storage-modal')).toContainText('Put Torvdue in storage?');
   await page.getByTestId('storage-yes').click();
@@ -1535,19 +1547,60 @@ test('a creature page explains one move at a time; storage is where creatures go
   const after = (await dev(page, 'save')) as S;
   expect(after.team.map((c) => c.uid)).toContain(uid);
   expect(after.storage.map((c) => c.uid)).toContain(out);
-  // drag to reorder (owner): hold the first card's handle and drop it on the third
-  const order0 = after.team.map((c) => c.uid);
-  const grip = page.getByTestId('drag-0').first();
-  const target = page.locator('[data-reorder="2"]').first();
-  const g = (await grip.boundingBox())!;
-  const t2 = (await target.boundingBox())!;
-  await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(t2.x + t2.width / 2, t2.y + t2.height / 2, { steps: 12 });
-  await page.mouse.up();
-  const order1 = ((await dev(page, 'save')) as S).team.map((c) => c.uid);
-  expect(order1[2]).toBe(order0[0]);
-  expect(order1).toHaveLength(order0.length);
+  // drag to reorder (owner): hold a card's handle and drop it anywhere on another card; the
+  // two swap places (5 onto 3 swaps 5 and 3), and it keeps working drag after drag
+  const dragOnto = async (from: number, to: number, check?: () => Promise<void>) => {
+    // the whole team on screen (a handle under the sticky header can't be pressed)
+    await page
+      .locator('[data-reorder="2"]')
+      .first()
+      .evaluate((e) => e.scrollIntoView({ block: 'center' }));
+    const g = (await page.getByTestId(`drag-${from}`).first().boundingBox())!;
+    const t2 = (await page.locator(`[data-reorder="${to}"]`).first().boundingBox())!;
+    await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
+    await page.mouse.down();
+    // the card's lower-left part: away from its handle
+    await page.mouse.move(t2.x + t2.width * 0.3, t2.y + t2.height * 0.75, { steps: 12 });
+    await check?.();
+    await page.mouse.up();
+  };
+  const order = async () => ((await dev(page, 'save')) as S).team.map((c) => c.uid);
+  const swapped = (o: string[], a: number, b: number) => {
+    const n = [...o];
+    [n[a], n[b]] = [n[b]!, n[a]!];
+    return n;
+  };
+  let o = await order();
+  await dragOnto(0, 2, async () => {
+    await expect(page.locator('[data-reorder="2"]').first()).toHaveClass(/drop-target/);
+    await expect(page.locator('[data-reorder="0"]').first()).toHaveClass(/dragging/);
+  });
+  expect(await order()).toEqual(swapped(o, 0, 2));
+  // no highlight is left behind
+  await expect(page.locator('.drop-target, .dragging')).toHaveCount(0);
+  o = await order();
+  await dragOnto(4, 2);
+  expect(await order()).toEqual(swapped(o, 4, 2));
+  // and by touch, as on a phone
+  o = await order();
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: string, x?: number, y?: number) =>
+    cdp.send('Input.dispatchTouchEvent', {
+      type: type as 'touchStart',
+      touchPoints: x === undefined ? [] : [{ x, y: y!, id: 1 }],
+    });
+  const h = (await page.getByTestId('drag-1').first().boundingBox())!;
+  const t5 = (await page.locator('[data-reorder="5"]').first().boundingBox())!;
+  const [x0, y0] = [h.x + h.width / 2, h.y + h.height / 2];
+  const [x1, y1] = [t5.x + t5.width * 0.3, t5.y + t5.height * 0.75];
+  await touch('touchStart', x0, y0);
+  for (let i = 1; i <= 12; i++) {
+    await touch('touchMove', x0 + ((x1 - x0) * i) / 12, y0 + ((y1 - y0) * i) / 12);
+    await page.waitForTimeout(16);
+  }
+  await touch('touchEnd');
+  await expect.poll(order).toEqual(swapped(o, 1, 5));
+  await expect(page.locator('.drop-target, .dragging')).toHaveCount(0);
 });
 
 test('battle menus close when the player is done: an item shows the HP rising, a swap shows the new moves', async ({
@@ -1556,7 +1609,7 @@ test('battle menus close when the player is done: an item shows the HP rising, a
   await startDone(page);
   await teleport(page, KONGENS_HAVE);
   await page.waitForTimeout(2500);
-  await dev(page, 'addCreature', 'torvdue', 10);
+  for (let i = 0; i < 5; i++) await dev(page, 'addCreature', 'torvdue', 10);
   await dev(page, 'setTeamHp', 6);
   await dev(page, 'injectSpawn', {
     speciesId: 'mosbille',
@@ -1579,6 +1632,11 @@ test('battle menus close when the player is done: an item shows the HP rising, a
   await page.locator('.action-row .btn').nth(1).click();
   await page.locator('.list-panel .list-btn[data-item=small_tonic]').click();
   await expect(page.locator('.battle-pick')).toHaveCount(team.length);
+  // a team of six fits without scrolling (owner)
+  expect(team).toHaveLength(6);
+  expect(
+    await page.locator('.list-panel').evaluate((e) => e.scrollHeight <= e.clientHeight + 1),
+  ).toBe(true);
   const lead = team[0]!.uid;
   const before = Number((await page.getByTestId(`pick-hp-${lead}`).textContent())!.split('/')[0]);
   await page.getByTestId(`pick-${lead}`).click();

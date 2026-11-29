@@ -6,6 +6,8 @@ import './ui/components.css';
 import './styles.css';
 // listens for the browser's install offer from the start (it can come before React mounts)
 import './ui/install';
+// no long-press menu or its vibration outside text fields (owner)
+import './ui/longPress';
 
 /**
  * The phone's top bar (<meta name="theme-color">) is the menu's paper colour (owner: the

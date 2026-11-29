@@ -1,7 +1,8 @@
 /**
  * Item icons (owner request: items are easier to tell apart with a picture). Original, simple
  * drawings on a 24 × 24 grid, like the icon set: a bottle per tonic (filled more for the
- * bigger ones), a charm per grade in its own metal, a drop, a leaf and a blossom.
+ * bigger ones), a charm per grade in its own metal, a drop, dew on grass, a leaf and a
+ * blossom.
  */
 import type { ReactNode } from 'react';
 
@@ -55,6 +56,32 @@ const ITEMS: Record<string, ReactNode> = {
       strokeWidth={1.6}
       strokeLinejoin="round"
     />
+  ),
+  // Spring Dew: three dew drops on a blade of grass
+  spring_dew: (
+    <>
+      <path
+        d="M5 21c3-5 6-9 13-13"
+        fill="none"
+        stroke="#6fb36f"
+        strokeWidth={1.8}
+        strokeLinecap="round"
+      />
+      {[
+        [8, 7, 3],
+        [15.5, 13.5, 2.4],
+        [17.5, 4.5, 1.8],
+      ].map(([x, y, r]) => (
+        <path
+          key={`${x}`}
+          d={`M${x} ${y! - r! * 1.5}c${r! * 0.9} ${r! * 1.1} ${r!} ${r! * 1.5} ${r!} ${r! * 2}a${r} ${r} 0 0 1-${r! * 2} 0c0-${r! * 0.5} ${r! * 0.1}-${r! * 0.9} ${r!}-${r! * 2}Z`}
+          fill="#bfe7f2"
+          stroke={OUTLINE}
+          strokeWidth={1.3}
+          strokeLinejoin="round"
+        />
+      ))}
+    </>
   ),
   revive_leaf: (
     <>

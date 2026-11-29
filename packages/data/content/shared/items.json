@@ -28,6 +28,13 @@
       "placeholder": true
     },
     {
+      "id": "spring_dew",
+      "kind": "pp",
+      "amount": 10,
+      "price": 300,
+      "placeholder": true
+    },
+    {
       "id": "basic_charm",
       "kind": "charm",
       "catchBonus": 1,

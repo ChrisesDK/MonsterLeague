@@ -14,7 +14,7 @@ describe('content', () => {
     // roster v2 (D167): 3 starter lines and 20 wild lines, each with 2 or 3 stages
     expect(Object.keys(content.species)).toHaveLength(55);
     expect(Object.keys(content.moves).length).toBeGreaterThanOrEqual(30);
-    expect(Object.keys(content.items)).toHaveLength(9); // + Medium Tonic (D165)
+    expect(Object.keys(content.items)).toHaveLength(10); // + Medium Tonic (D165), Spring Dew (D204)
     // every item has a market price (D165)
     for (const i of Object.values(content.items)) expect(i.price, i.id).toBeGreaterThan(0);
     const kinds = Object.values(content.pois).map((p) => p.kind);

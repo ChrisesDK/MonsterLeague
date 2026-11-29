@@ -410,6 +410,27 @@ describe('statuses', () => {
     expect(ofType(r.events, 'status_damage')).toHaveLength(0);
   });
 
+  it('Spring Dew gives each move 10 PP back, up to its maximum, only when some is used', () => {
+    const c = mk('torvdue', 20, ['t_strike', 't_one_pp']);
+    const full = battle({ team: [c], items: { spring_dew: 1 } }, [mk('rendsnude', 20, ['t_wait'])]);
+    expect(
+      getLegalActions(full, 0, dex).some((x) => x.type === 'item' && x.itemId === 'spring_dew'),
+    ).toBe(false);
+    const used = {
+      ...c,
+      moves: [
+        { moveId: 't_strike', pp: 12 },
+        { moveId: 't_one_pp', pp: 0 },
+      ],
+    };
+    const s = battle({ team: [used], items: { spring_dew: 1 } }, [mk('rendsnude', 20, ['t_wait'])]);
+    const r = turn(s, { type: 'item', itemId: 'spring_dew', target: 0 }, move());
+    expect(ofType(r.events, 'pp_restored')[0]!.pp).toEqual([22, 1]);
+    expect(getActive(r.state, 0).moves.map((m) => m.pp)).toEqual([22, 1]);
+    expect(r.state.sides[0].items.spring_dew).toBe(0);
+    expect(s.sides[0].team[0]!.moves[0]!.pp).toBe(12); // the input state is untouched
+  });
+
   it('tonics heal up to max HP', () => {
     const c = mk('torvdue', 20, ['t_wait']);
     const max = getMaxHp(c, dex);

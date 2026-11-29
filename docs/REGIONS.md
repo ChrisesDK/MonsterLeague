@@ -87,6 +87,7 @@ Statuses: `pending` · `apply` · `adapt` · `done` · `skip` · `n/a` (a note m
 | D196 UI round: Town Map tools, Goals by distance, bag, detail, camera, too-fast, install    | shared    | 2026-11-27 | done                                                          | done                          |
 | D197 The coast: unclaimed coastal land and 200 m of sea in the outline                      | shared    | 2026-11-27 | done                                                          | done                          |
 | D203 One-hour creatures (spawn algorithm 7); storage, team order and battle menus           | shared    | 2026-11-28 | done                                                          | done                          |
+| D204 Spring Dew (PP item); swap on drop; corner types; low battle cards                     | shared    | 2026-11-29 | done                                                          | done                          |
 
 ## Features
 

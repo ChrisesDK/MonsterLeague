@@ -1,48 +1,96 @@
 /**
- * Drag to reorder the team (owner): press and hold the ≡ handle in a card's corner and drag
- * it over another card; the team moves as you go (the first leads in battle). Pointer events
- * cover touch and mouse; the handle never also opens the card it sits on.
+ * Drag to reorder the team (owner): press and hold the ≡ handle in a card's corner and drag;
+ * the card follows the finger, the card under the finger lights up, and letting go swaps the
+ * two (owner: dragging 5 onto 3 swaps 5 and 3, it doesn't shift 3 and 4 along). Any part of
+ * the other card counts, not only its handle.
+ *
+ * The moves and the release are followed on the window, not on the handle: when the team
+ * changed order React moved the handle in the page, the browser let go of the pointer, and
+ * the drag stopped working (or its highlight stayed). Nothing changes order until the drop.
  */
-import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import type { Translate } from '../i18n';
 
-export function useReorder(onMove: (from: number, to: number) => void) {
-  const [dragging, setDragging] = useState<number | null>(null);
-  const at = useRef<number | null>(null);
-  const end = () => {
-    at.current = null;
-    setDragging(null);
+export interface DragState {
+  /** The card being dragged (its place in the team). */
+  from: number;
+  /** The card under the finger, when another one. */
+  over: number | null;
+  /** How far the finger moved since it pressed (px), so the card can follow it. */
+  dx: number;
+  dy: number;
+}
+
+export function useReorder(onSwap: (a: number, b: number) => void) {
+  const [drag, setDrag] = useState<DragState | null>(null);
+  const live = useRef<{ from: number; over: number | null; x: number; y: number } | null>(null);
+  const swap = useRef(onSwap);
+  swap.current = onSwap;
+  const stop = useRef<(() => void) | null>(null);
+  useEffect(() => () => stop.current?.(), []);
+
+  const begin = (index: number, e: ReactPointerEvent<HTMLElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    stop.current?.();
+    live.current = { from: index, over: null, x: e.clientX, y: e.clientY };
+    setDrag({ from: index, over: null, dx: 0, dy: 0 });
+    const id = e.pointerId;
+    const move = (ev: PointerEvent) => {
+      const d = live.current;
+      if (!d || ev.pointerId !== id) return;
+      ev.preventDefault();
+      // the dragged card lets the finger through (pointer-events: none), so this finds the
+      // card under it
+      const el = document
+        .elementFromPoint(ev.clientX, ev.clientY)
+        ?.closest<HTMLElement>('[data-reorder]');
+      const n = el ? Number(el.dataset.reorder) : NaN;
+      d.over = Number.isInteger(n) && n !== d.from ? n : null;
+      setDrag({ from: d.from, over: d.over, dx: ev.clientX - d.x, dy: ev.clientY - d.y });
+    };
+    const up = (ev: PointerEvent) => {
+      if (ev.pointerId !== id) return;
+      const d = live.current;
+      end();
+      if (ev.type === 'pointerup' && d && d.over !== null) swap.current(d.from, d.over);
+    };
+    const end = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+      live.current = null;
+      stop.current = null;
+      setDrag(null);
+    };
+    window.addEventListener('pointermove', move, { passive: false });
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+    stop.current = end;
   };
+
   const handle = (index: number, t: Translate) => ({
     role: 'button' as const,
     tabIndex: -1,
     className: 'drag-handle',
     'data-testid': `drag-${index}`,
     'aria-label': t('team.drag'),
-    onPointerDown: (e: ReactPointerEvent<HTMLElement>) => {
-      e.preventDefault();
-      e.stopPropagation();
-      e.currentTarget.setPointerCapture(e.pointerId);
-      at.current = index;
-      setDragging(index);
-    },
-    onPointerMove: (e: ReactPointerEvent<HTMLElement>) => {
-      if (at.current === null) return;
-      const over = document
-        .elementFromPoint(e.clientX, e.clientY)
-        ?.closest<HTMLElement>('[data-reorder]');
-      const to = over ? Number(over.dataset.reorder) : NaN;
-      if (Number.isInteger(to) && to !== at.current) {
-        onMove(at.current, to);
-        at.current = to;
-        setDragging(to);
-      }
-    },
-    onPointerUp: end,
-    onPointerCancel: end,
+    onPointerDown: (e: ReactPointerEvent<HTMLElement>) => begin(index, e),
     onClick: (e: React.MouseEvent) => e.stopPropagation(),
   });
-  return { dragging, handle };
+
+  /** The class and style for the card at `index` while a drag is on. */
+  const cardProps = (index: number) => {
+    if (!drag) return {};
+    if (drag.from === index)
+      return {
+        className: 'dragging',
+        style: { transform: `translate(${drag.dx}px, ${drag.dy}px) scale(1.04)` },
+      };
+    if (drag.over === index) return { className: 'drop-target' };
+    return {};
+  };
+  return { drag, handle, cardProps };
 }
 
 /** The ≡ grip drawn in the handle. */

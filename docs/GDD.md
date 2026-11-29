@@ -1,6 +1,6 @@
 # Odense Monster League — Game Design Document
 
-Version 1.31 · Nov 28, 2026 · maintained in the repository (see Change log)
+Version 1.32 · Nov 29, 2026 · maintained in the repository (see Change log)
 
 ## Overview
 
@@ -274,11 +274,12 @@ A charm is used up even when the catch fails. Catching is only possible in wild 
 | --- | --- | --- |
 | Small / Medium / Large Tonic | Heal 20 / 40 / 60 HP | Rest stops, trainer rewards, markets |
 | Clear Drops | Cure status | Rest stops |
+| Spring Dew | Gives each move of one creature 10 PP back (up to its maximum); usable in and out of battle when a move has used PP (v1.32) | Markets (300 skilling); a Settings test item for testers |
 | Basic / Good / Great Charm | Catch item, ×1 / ×1.5 / ×2 | Rest stops; Good after badge 2, Great after badge 5 |
 | Revive Leaf | Revive at 50% HP | Hidden items, arena and route-trainer rewards |
 | Revive Blossom | Revive at full HP | Markets (2,000 skilling), arena 7 and 8 leader rewards (v1.13); a found source is still open (backlog P21) |
 
-**Skilling and markets (v1.12).** The game's coin is the *skilling* (an old Danish coin). Beating a trainer pays once: the trainer's highest creature level × 25 (arena leaders × 60), so a Centrum route trainer pays about 200. Markets sell every priced item and buy items back for half their price; Good Charms need badge 2 and Great Charms badge 5. Rest stops still give a free restock once per hour (for example 5 Basic Charms, 2 Small Tonics), so a player who never visits a market can still play. Prices (skilling): Basic Charm 100, Good Charm 300, Great Charm 600, Small Tonic 150, Medium Tonic 350, Large Tonic 600, Clear Drops 200, Revive Leaf 800, Revive Blossom 2,000. Ways to find items while walking (items on the ground, creatures that find things on routes) are still open (backlog P26).
+**Skilling and markets (v1.12).** The game's coin is the *skilling* (an old Danish coin). Beating a trainer pays once: the trainer's highest creature level × 25 (arena leaders × 60), so a Centrum route trainer pays about 200. Markets sell every priced item and buy items back for half their price; Good Charms need badge 2 and Great Charms badge 5. Rest stops still give a free restock once per hour (for example 5 Basic Charms, 2 Small Tonics), so a player who never visits a market can still play. Prices (skilling): Basic Charm 100, Good Charm 300, Great Charm 600, Small Tonic 150, Medium Tonic 350, Large Tonic 600, Clear Drops 200, Spring Dew 300, Revive Leaf 800, Revive Blossom 2,000. Ways to find items while walking (items on the ground, creatures that find things on routes) are still open (backlog P26).
 
 ## Encounters and spawning
 
@@ -376,10 +377,10 @@ Locked layers are shown on the map (rustling trees, rings on water, a stone glyp
 | Screen | Purpose | Key elements |
 | --- | --- | --- |
 | Map | Main screen while walking | Player figure + 40 m battle ring, region, district and zone borders, routes with their walked part, wild areas, POI stamps, Journal card, Nearby strip, menu button |
-| Battle | Turn-based fight | Both creatures with HP bars and status; 2×2 move grid in the bottom third; Switch / Bag / Run row; event text line |
-| Team | View and order up to 6 creatures | Sprite cards in two columns (v1.26) with HP, level; tap for details, moves, field ability |
+| Battle | Turn-based fight | Both creatures with HP bars and status; 2×2 move grid in the bottom third; Switch / Bag / Run row; event text line. Choosing a creature (switch, item) shows low cards two to a row (sprite left; name, HP bar, level and HP), so a team of six fits without scrolling; an item's HP bar and number slide up together (about 0.8 s) starting with the "Used …" message, then the picker closes (v1.32) |
+| Team | View and order up to 6 creatures | Sprite cards in two columns (v1.26): the types as short labels in the top-left corner and the ≡ drag handle in the top-right one, then sprite, name, level and HP (v1.32); tap for details, moves, field ability. Drag a card by its ≡ onto any part of another card: the card follows the finger, the other one lights up, and letting go swaps the two (v1.32) |
 | Creature detail | Stats and moves | Attack, Defence and Speed as bars with their values, each against the most any creature has at its level (v1.29: one set of values; the strengths are in them; HP is beside the sprite), types, XP bar, Glimmer (v1.23), the moves two by two (type colour, PP), each with its own ? that opens a small window explaining only that move (power, accuracy, effects; v1.29), no storage buttons (creatures go in and out of storage only in the Storage menu, v1.29), evolution hint |
-| Storage | Creatures beyond 6 | The team and the stored creatures, two to a row; the only place creatures go in and out (v1.29). Two buttons at the top, "Put in storage" and "Take out", start a mode: only the creatures you can act on are lit, one line says what to tap, and the mode lasts until the button or Done is pressed (several in a row); taking out with a full team asks which team creature swaps places. Outside a mode a creature opens its page |
+| Storage | Creatures beyond 6 | The team and the stored creatures, two to a row, on the same cards as the Team menu (types in the corner and HP, v1.32); the only place creatures go in and out (v1.29). A tap asks ("Put X in storage?" / "Take X out?") and then says what happened; taking out with a full team asks which team creature swaps places (v1.31). The team is reordered here too, as in the Team menu |
 | Bag | Items | Grouped list with the skilling balance and an icon per item (v1.26); using one opens the creatures as sprite cards in two columns, and the chosen one's HP bar slides up to its new value (no message); the picker stays open until the player closes it (v1.27) |
 | Market | Buy and sell (v1.12) | Opened at a market on the map; Buy and Sell tabs, prices, the balance; back returns to the map |
 | Field guide | Collection | One tab per region (v1.20), each a numbered list of all its creatures (#001 …), every creature once; seen or caught anywhere in the region counts; other regions' tabs show their own campaign. The list shows only number, picture, name and seen/caught (v1.23); pressing an entry opens its page with types and where to find it ("Every district: found in town streets", a destination creature's home; the same place in several districts is one line), a Normal / Glimmer switch (Glimmer greyed out until one of that species was met) and buttons for the previous and next entry; v1.26: a heat map of the region shows where it lives (its share of the spawns per map cell, worked out on the phone), the written hints sit in a fixed-height box that scrolls, and previous / next stay at the bottom of the screen |
@@ -452,7 +453,7 @@ Since M2b, the save format and the progression rules (badges, obedience, zones a
 | `types.json` | The type chart | types\[\], matrix\[attacker\]\[defender\] |
 | `species.json` | Creature species | id, name (i18n key), types, baseStats {hp, atk, def, spd}, catchRate, baseXp, learnset \[{level, moveId}\], evolution {level, into}, sprite |
 | `moves.json` | Moves | id, name, type, power, accuracy, pp, priority, effect? {kind, chance, target, stat?, stages?, status?, percent?} |
-| `items.json` | Items | id, kind (heal, cure, catch, revive), value |
+| `items.json` | Items | id, kind (heal, cure, catch, revive, pp), value |
 | `trainers.json` | Trainers and leaders | id, name, poiId, aiTier, team \[{species, level, moves}\], reward, lines |
 | `spawns.json` | Spawn tables | species, district, weight, biomes {}, time, requires? |
 | `zones.<region>.json` | Zones and district level bands | zones \[{id, kind, district, centre, arena?, start?}\], districts \[{id, wildLevels}\] |
@@ -622,6 +623,7 @@ M1.7 (done, 148 tests): field abilities are data in `field-abilities.json`; a fr
 
 | Version | Date | Changes |
 | --- | --- | --- |
+| 1.32 | 2026-11-29 | Spring Dew: an item that gives each move 10 PP back (markets, 300; a Settings test item); team order: dropping a card on another swaps the two (any part of the card counts, the card follows the finger); Team and Storage cards show the types in the top-left corner and HP; battle pickers use low cards so six fit, and an item's HP bar and number slide up with the "Used …" message; pressing and holding no longer gives a vibration (no text selection or long-press menu outside text fields) |
 | 1.31 | 2026-11-28 | Creatures live 1 hour, changing a quarter every 15 minutes, the same for every player (no personal hold); the 40 m ring always has the same dashes; one-finger turning goes the right way; Storage asks on a tap (put in / take out / swap) and keeps types on its cards; the team is reordered by dragging (Team and Storage), no "put first" button; battle: creatures picked by sprite, an item shows the HP rising then the picker closes, a swap closes the picker and shows the new moves at once |
 | 1.30 | 2026-11-27 | Every passing message on the game view (walk closer, finds, too wild, no signal, saved creatures, location off) sits above the satchel with the place and result cards, in one card style; the top of the screen keeps only the always-visible buttons, for looking around. Storage: two mode buttons, two columns |
 | 1.29 | 2026-11-27 | Both field guides show the same: the Normal / Glimmer switch, types as coloured labels with seen / caught on a line below, no stats, and (only once seen) the heat map with labels for what it can't show ("Found at", or "Found at night at" / "Found by day at", on its own line with the home destinations below; field-ability layers); an evolved form's map is its first stage's ("Found as …"); no written paragraphs; previous / next say so instead of numbers. Odense's border loses two spikes from the v1.26 coast step (it no longer grows along land borders) |

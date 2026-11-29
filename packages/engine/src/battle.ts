@@ -225,6 +225,11 @@ export function getLegalActions(
         if (item.kind === 'cure' && c.status === null) return;
         actions.push({ type: 'item', itemId, target });
       });
+    } else if (item.kind === 'pp') {
+      side.team.forEach((c, target) => {
+        if (c.hp > 0 && c.moves.some((m) => m.pp < dex.moves[m.moveId]!.pp))
+          actions.push({ type: 'item', itemId, target });
+      });
     } else if (item.kind === 'revive') {
       // Only fainted bench creatures (a fainted active one is replaced before anyone acts).
       side.team.forEach((c, target) => {
@@ -390,6 +395,17 @@ function executeAction(ctx: Ctx, side: SideIndex, action: Action): void {
           target,
           Math.max(1, Math.floor((getMaxHp(target, dex) * item.percent) / 100)),
         );
+      } else if (item.kind === 'pp') {
+        target.moves = target.moves.map((m) => ({
+          ...m,
+          pp: Math.min(dex.moves[m.moveId]!.pp, m.pp + item.amount),
+        }));
+        ctx.events.push({
+          type: 'pp_restored',
+          side,
+          uid: target.uid,
+          pp: target.moves.map((m) => m.pp),
+        });
       } else if (item.kind === 'cure' && target.status) {
         ctx.events.push({ type: 'status_cured', side, uid: target.uid, status: target.status });
         target.status = null;
