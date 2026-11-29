@@ -196,7 +196,7 @@ function HpLine({ c, t }: { c: CreatureInstance; t: Translate }) {
       <span className="muted small">
         {c.hp <= 0
           ? recoveryText(fainted[c.uid], Math.floor(Date.now() / 1000), t)
-          : `${c.hp}/${max}`}
+          : `${t('ui.hp')} ${c.hp}/${max}`}
         {c.status && c.hp > 0 ? ` · ${t(`status.short.${c.status}`)}` : ''}
       </span>
     </span>

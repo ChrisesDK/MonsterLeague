@@ -344,7 +344,7 @@ export function BattleScreen({
                 />
               </span>
               <span className="muted small pick-line">
-                {t('ui.level')} {c.level} ·{' '}
+                {t('ui.level')} {c.level} · {t('ui.hp')}{' '}
                 <span data-testid={`pick-hp-${c.uid}`}>
                   <CountUp value={hp} ms={slideMs} />/{max}
                 </span>

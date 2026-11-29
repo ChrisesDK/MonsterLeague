@@ -205,11 +205,19 @@
   align-items: center;
 }
 .creature-card .hp-line {
+  /* the full width of the card (the column is centred, which shrank the bar to nothing) */
+  align-self: stretch;
   flex-direction: column;
   align-items: stretch;
-  gap: 2px;
+  gap: 3px;
+}
+/* even gaps: name, level, bar, HP 3 px apart (owner) */
+.creature-card .hp-line .hpbar {
+  margin-top: 0;
 }
 .creature-card .small-bar {
+  /* flex: 1 (from the row layout) gave it no height in the card's column */
+  flex: none;
   max-width: none;
   width: 100%;
 }
