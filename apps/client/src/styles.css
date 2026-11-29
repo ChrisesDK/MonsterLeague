@@ -2672,11 +2672,14 @@ img.shiny,
   border-color: var(--leaf);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--leaf) 35%, transparent);
 }
-/* types in the top-left corner (owner), mirroring the ≡ handle in the top-right one */
+/* types in the top-left corner (owner), mirroring the ≡ handle in the top-right one: the
+   same gap to the card's top and side edges as the ≡ lines (they sit 15.8 px down and 13.3 px
+   in from the padding edge: the 32 px handle at 4 px, its 20 px grip centred, lines from
+   y 8 and to x 19 of 24, stroke 2) */
 .corner-types {
   position: absolute;
-  top: 6px;
-  left: 6px;
+  top: 15.8px;
+  left: 13.3px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
