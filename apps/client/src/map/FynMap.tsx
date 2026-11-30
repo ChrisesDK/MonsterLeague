@@ -9,6 +9,7 @@ import {
   type RegionId,
 } from '@oml/data';
 import fynRaw from '@oml/data/content/shared/fyn.geojson?raw';
+import fynBordersRaw from '@oml/data/content/shared/fyn-borders.geojson?raw';
 import type { SaveGame } from '@oml/game';
 import type { Translate } from '../i18n';
 import { Button } from '../ui/components';
@@ -87,6 +88,9 @@ function fynStyle(
     glyphs: `${base}fonts/{fontstack}/{range}.pbf`,
     sources: {
       fyn: { type: 'geojson', data: fyn },
+      // the borders and the coast, each line once (a shared border drawn by both sides showed
+      // two dash patterns on top of each other)
+      lines: { type: 'geojson', data: JSON.parse(fynBordersRaw) as GeoJSON.FeatureCollection },
       sketch: { type: 'geojson', data: routeSketch },
       labels: {
         type: 'geojson',
@@ -149,9 +153,19 @@ function fynStyle(
         paint: { 'fill-color': p.locked, 'fill-opacity': 0.14 },
       },
       {
+        id: 'coast',
+        type: 'line',
+        source: 'lines',
+        filter: ['==', ['get', 'kind'], 'coast'],
+        layout: { 'line-join': 'round', 'line-cap': 'round' },
+        paint: { 'line-color': p.district, 'line-width': 1.2, 'line-opacity': 0.8 },
+      },
+      {
         id: 'borders',
         type: 'line',
-        source: 'fyn',
+        source: 'lines',
+        filter: ['==', ['get', 'kind'], 'border'],
+        layout: { 'line-join': 'round' },
         paint: { 'line-color': p.district, 'line-width': 1.5, 'line-dasharray': [3, 2] },
       },
       {
@@ -159,6 +173,7 @@ function fynStyle(
         type: 'line',
         source: 'fyn',
         filter: ['in', ['get', 'id'], ['literal', PLAYABLE_MUNICIPALITIES]],
+        layout: { 'line-join': 'round' },
         paint: { 'line-color': p.route, 'line-width': 3 },
       },
       {

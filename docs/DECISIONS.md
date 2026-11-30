@@ -2169,3 +2169,37 @@ length, position resolution and spawn tables>`.
   would make it slide back and forth. On the drop the cards lose `.reorder-live` and their
   transforms in the same render as the swap, so with no transition left they stand in their
   new places without a jump.
+- **D206. UI round: Storage questions, pop-ups, the Fyn map, a blank Town Map** (owner, GDD
+  v1.34).
+  - Storage: the question's actions are Yes (primary), No, then "See the creature" as a real
+    button (`.modal-extra`, a larger gap above it). Yes moves the creature and closes; the
+    "was put in storage / taken out / swapped" notice is gone (its texts removed). The old
+    `.link-btn` rule in styles.css (only for that link) also stripped the button look from the
+    `btn link-btn` anchors (Settings → playtest, playtest → map); it is removed.
+  - Backdrop: `Modal` takes `onClose`; `useBackdropClose` closes on a tap that starts and ends
+    on the backdrop itself (a press that starts on the card and slides off doesn't close).
+    Used by Storage, move info, the bag's item picker (which also gets a back handler now),
+    the too-fast note and the leave question (backdrop = Stay). The learn-move and evolve
+    questions (map and battle) keep no backdrop close: they need an answer, and a stray tap
+    must not skip a move or an evolution. Bottom sheets (`Sheet`) already closed on it.
+  - Blank Town Map of another region: reproduced by never answering the first request for
+    `svendborg.pmtiles`. pmtiles keeps the header as a promise; a hung request (not a failed
+    one, which D200 already handled) left it pending, so every later Svendborg map waited
+    for ever: background and stamps only, until a restart. `tiles.ts` now gives each read
+    `TILE_READ_TIMEOUT_MS` (10 s); a timed-out or failed read starts the caches over (fresh
+    `Protocol`) and is tried once more. The Town Map adds its own layers on `style.load`
+    instead of `load`, so zones and routes show even while the basemap file is slow.
+  - Fyn map: `tools/region-builder/src/fyn.ts` (`pnpm --filter @oml/region-builder fyn`)
+    fetches the ten municipalities in one Overpass query and builds one topology
+    (topojson-server), so a shared border is one arc. Each arc is simplified to 60 m
+    (Douglas–Peucker in metres) and smoothed with one round of Chaikin corner cutting;
+    junctions stay put, islands are smoothed all round. Where a narrow spit or inlet folded
+    over itself, the original points within 300 m of the crossing are kept (no crossings
+    left). Parts under 0.15 km² are left out. 99,508 → 10,645 points (210 kB; was 22 kB,
+    simplified to 250 m per municipality, which left gaps). `fyn-borders.geojson` holds the
+    lines once each (municipality borders and coast): drawn from the polygons, a shared
+    border had two dash patterns on top of each other. `packages/data/test/fyn.test.ts`
+    checks every border point lies on two municipalities. The region builder reads
+    `fyn.geojson` for the coast step (D197); the region files were not rebuilt, so a later
+    `pnpm region:build` may move a few coastal cells.
+  - Team icon: two plain people, head and shoulders, the left one bigger (no horns).

@@ -88,6 +88,7 @@ Statuses: `pending` · `apply` · `adapt` · `done` · `skip` · `n/a` (a note m
 | D197 The coast: unclaimed coastal land and 200 m of sea in the outline                      | shared    | 2026-11-27 | done                                                          | done                          |
 | D203 One-hour creatures (spawn algorithm 7); storage, team order and battle menus           | shared    | 2026-11-28 | done                                                          | done                          |
 | D204 Spring Dew (PP item); swap on drop; corner types; low battle cards                     | shared    | 2026-11-29 | done                                                          | done                          |
+| D206 Storage questions, pop-ups close on the backdrop, Fyn borders, blank Town Map fix      | shared    | 2026-11-30 | done                                                          | done                          |
 
 ## Features
 
