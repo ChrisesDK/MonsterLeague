@@ -286,7 +286,9 @@ function RegionTownMap({
         new maplibregl.Marker({ element: el, anchor }).setLngLat([p.lng, p.lat]).addTo(map),
       );
 
-    map.on('load', () => {
+    // The game's layers go on as soon as the style is there, not after the basemap file has
+    // loaded too ('load'): a slow file then only delays the streets, never the zones and routes.
+    map.once('style.load', () => {
       addWorldLayers(map, palette, {
         region: save.region,
         mode: 'town',

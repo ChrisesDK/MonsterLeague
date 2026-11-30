@@ -464,6 +464,37 @@ test('Town Map: zones, arenas and routes; a card tells what a place needs (P22)'
   await expect(page.getByTestId('town-map')).toHaveCount(0);
 });
 
+test("another region's Town Map loads when the first read of its map file never answers (owner bug)", async ({
+  page,
+}) => {
+  // the phone's network drops the first request for Svendborg's basemap: it is never answered
+  let reads = 0;
+  await page.route('**/svendborg.pmtiles', async (route) => {
+    if (reads++ === 0) return;
+    await route.continue();
+  });
+  await startDone(page);
+  await page.getByTestId('townmap-button').click();
+  await page.getByTestId('townmap-fyn').click();
+  await page.getByTestId('fyn-badges-svendborg').click();
+  await expect(page.getByTestId('town-map')).toHaveAttribute('data-region', 'svendborg');
+  type TM = { getSource: (id: string) => unknown; isSourceLoaded: (id: string) => boolean };
+  // the zones and routes show at once, without waiting for the basemap file
+  await page.waitForFunction(
+    () => !!(window as unknown as { __omlTownMap?: TM }).__omlTownMap?.getSource('routes'),
+  );
+  // the hung read times out, the tile caches start over and the streets load
+  await page.waitForFunction(
+    () => {
+      const m = (window as unknown as { __omlTownMap?: TM }).__omlTownMap;
+      return !!m?.getSource('protomaps') && m.isSourceLoaded('protomaps');
+    },
+    undefined,
+    { timeout: 30_000 },
+  );
+  expect(reads).toBeGreaterThan(1);
+});
+
 test('Fyn map: the regions of Fyn, Odense and Svendborg open; badges grey until won; held on Fyn', async ({
   page,
 }) => {
@@ -1215,6 +1246,11 @@ test('Settings → Test items gives a Revive Blossom; the bag uses it to revive 
   await expect(page.getByTestId(`use-on-${uid}`)).toHaveClass(/given/);
   await page.getByTestId('bag-picker-close').click();
   await expect(page.getByTestId(`use-on-${uid}`)).toHaveCount(0);
+  // a tap on the grey around the picker closes it too (owner)
+  await page.getByTestId('bag-small_tonic').click();
+  await expect(page.getByTestId('bag-picker')).toBeVisible();
+  await page.getByTestId('bag-picker').click({ position: { x: 8, y: 8 } });
+  await expect(page.getByTestId('bag-picker')).toHaveCount(0);
 });
 
 test('the loading screen shows when the map game opens from the battle test (a new map and GPS search)', async ({
@@ -1497,11 +1533,15 @@ test('a creature page explains one move at a time; storage is where creatures go
   await expect(page.getByTestId('move-modal').locator('li').first()).toBeVisible();
   await page.getByTestId('move-modal-ok').click();
   await expect(page.getByTestId('move-modal')).toHaveCount(0);
+  // a tap on the grey around a pop-up closes it (owner)
+  await first.locator('.info-btn').click();
+  await page.getByTestId('move-modal').click({ position: { x: 8, y: 8 } });
+  await expect(page.getByTestId('move-modal')).toHaveCount(0);
   // no storage buttons on the creature page (owner)
   await expect(page.getByRole('button', { name: 'Move to storage' })).toHaveCount(0);
   await page.getByTestId('screen-back').click();
   await page.getByTestId('screen-back').click();
-  // the Storage menu (owner): a tap asks, then says what happened
+  // the Storage menu (owner): a tap asks; Yes moves the creature with no notice after it
   await page.getByTestId('menu-storage').click();
   type S = { team: { uid: string }[]; storage: { uid: string }[] };
   const uid = ((await dev(page, 'save')) as S).team[1]!.uid;
@@ -1510,9 +1550,30 @@ test('a creature page explains one move at a time; storage is where creatures go
   await expect(page.locator('#root .creature-card .hp-line').first()).toBeVisible();
   await page.getByTestId(`storage-team-${uid}`).click();
   await expect(page.getByTestId('storage-modal')).toContainText('Put Torvdue in storage?');
+  // Yes, No, then the creature button at the bottom, set apart (owner)
+  const buttons = await page
+    .getByTestId('storage-modal')
+    .locator('.modal-actions button')
+    .evaluateAll((bs) =>
+      bs.map((b) => ({
+        id: (b as HTMLElement).dataset.testid,
+        top: b.getBoundingClientRect().top,
+        bottom: b.getBoundingClientRect().bottom,
+        cls: b.className,
+      })),
+    );
+  expect(buttons.map((b) => b.id)).toEqual(['storage-yes', 'storage-no', 'storage-view']);
+  expect(buttons[2]!.cls).toContain('btn');
+  expect(buttons[2]!.top - buttons[1]!.bottom).toBeGreaterThan(
+    buttons[1]!.top - buttons[0]!.bottom,
+  );
+  // the grey backdrop closes the question and changes nothing
+  await page.getByTestId('storage-modal').click({ position: { x: 8, y: 8 } });
+  await expect(page.getByTestId('storage-modal')).toHaveCount(0);
+  expect(((await dev(page, 'save')) as S).team.map((c) => c.uid)).toContain(uid);
+  await page.getByTestId(`storage-team-${uid}`).click();
   await page.getByTestId('storage-yes').click();
-  await expect(page.getByTestId('storage-modal')).toContainText('was put in storage');
-  await page.getByTestId('storage-ok').click();
+  await expect(page.getByTestId('storage-modal')).toHaveCount(0);
   await expect(page.getByTestId(`storage-box-${uid}`)).toBeVisible();
   // the last one on the team can't be stored
   const lead = ((await dev(page, 'save')) as S).team[0]!.uid;
@@ -1527,13 +1588,14 @@ test('a creature page explains one move at a time; storage is where creatures go
   await expect(page.getByTestId('screen-storage')).toBeVisible();
   // taking out with room on the team
   await page.getByTestId(`storage-box-${uid}`).click();
+  await expect(page.getByTestId('storage-view')).toBeVisible();
   await page.getByTestId('storage-yes').click();
-  await expect(page.getByTestId('storage-modal')).toContainText('was taken out');
-  await page.getByTestId('storage-ok').click();
+  await expect(page.getByTestId('storage-modal')).toHaveCount(0);
+  await expect(page.getByTestId(`storage-team-${uid}`)).toBeVisible();
   // a full team: taking out asks who swaps places
   await page.getByTestId(`storage-team-${uid}`).click();
   await page.getByTestId('storage-yes').click();
-  await page.getByTestId('storage-ok').click();
+  await expect(page.getByTestId(`storage-box-${uid}`)).toBeVisible();
   for (const sp of ['mosbille', 'grimaelling', 'rendsnude', 'kulingmaage', 'brokrabbe'])
     await dev(page, 'addCreature', sp, 5);
   expect(((await dev(page, 'save')) as S).team).toHaveLength(6);
@@ -1542,8 +1604,7 @@ test('a creature page explains one move at a time; storage is where creatures go
   await expect(page.getByTestId('storage-modal')).toContainText('team is full');
   const out = ((await dev(page, 'save')) as S).team[1]!.uid;
   await page.getByTestId(`swap-with-${out}`).click();
-  await expect(page.getByTestId('storage-modal')).toContainText('swapped places');
-  await page.getByTestId('storage-ok').click();
+  await expect(page.getByTestId('storage-modal')).toHaveCount(0);
   const after = (await dev(page, 'save')) as S;
   expect(after.team.map((c) => c.uid)).toContain(uid);
   expect(after.storage.map((c) => c.uid)).toContain(out);
