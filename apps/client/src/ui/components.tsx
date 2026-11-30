@@ -3,7 +3,13 @@
  * so older screens that use the classes directly (`btn`, `card`, …) look the same.
  * Rules: tap targets ≥ 48 px, all text from i18n, everything reachable one-handed.
  */
-import { useEffect, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import {
+  useEffect,
+  useRef,
+  type ButtonHTMLAttributes,
+  type PointerEvent,
+  type ReactNode,
+} from 'react';
 import { Icon, type IconName } from './icons';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'gold';
@@ -224,19 +230,42 @@ export function Toast({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * Props for a grey backdrop that closes its pop-up when tapped (owner): only a tap that both
+ * starts and ends on the backdrop itself counts, so a press that begins on the card and
+ * slides off it does not close anything.
+ */
+export function useBackdropClose(onClose: (() => void) | undefined) {
+  const down = useRef(false);
+  if (!onClose) return {};
+  return {
+    onPointerDown: (e: PointerEvent<HTMLElement>) => {
+      down.current = e.target === e.currentTarget;
+    },
+    onClick: (e: { target: EventTarget; currentTarget: EventTarget }) => {
+      if (down.current && e.target === e.currentTarget) onClose();
+      down.current = false;
+    },
+  };
+}
+
 export function Modal({
   title,
   children,
   actions,
   testId,
   className,
+  onClose,
 }: {
   title: string;
   children: ReactNode;
   actions: ReactNode;
   testId?: string;
   className?: string;
+  /** Tapping the grey backdrop calls this (leave it out for questions that need an answer). */
+  onClose?: () => void;
 }) {
+  const backdrop = useBackdropClose(onClose);
   return (
     <div
       className={className ? `modal ${className}` : 'modal'}
@@ -244,6 +273,7 @@ export function Modal({
       aria-modal="true"
       aria-label={title}
       data-testid={testId}
+      {...backdrop}
     >
       <div className="modal-card">
         <h2>{title}</h2>

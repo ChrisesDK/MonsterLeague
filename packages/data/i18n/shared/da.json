@@ -642,9 +642,6 @@
   "storage.askStore": "Vil du sætte {name} i opbevaring?",
   "storage.cantStoreTitle": "Kan ikke sættes i opbevaring",
   "storage.cantStoreLast": "{name} kan ikke sættes i opbevaring, fordi det er det eneste væsen på holdet.",
-  "storage.stored1": "{name} blev sat i opbevaring.",
   "storage.askTake": "Vil du tage {name} ud?",
-  "storage.taken1": "{name} blev taget ud.",
-  "storage.pickSwap": "Holdet er fuldt. Hvem skal {name} bytte plads med?",
-  "storage.swapped": "{name} byttede plads med {other}."
+  "storage.pickSwap": "Holdet er fuldt. Hvem skal {name} bytte plads med?"
 }

@@ -88,6 +88,10 @@ function LeaveGuard({ t }: { t: ReturnType<typeof makeT> }) {
       title={t('leave.title')}
       testId="leave-guard"
       className="leave-guard"
+      onClose={() => {
+        guard.current?.stay();
+        setAsking(false);
+      }}
       actions={
         <>
           <button

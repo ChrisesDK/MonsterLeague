@@ -1657,6 +1657,7 @@ export function MapScreen({
         <Modal
           title={t('map.fastTitle')}
           testId="fast-modal"
+          onClose={closeFastModal}
           actions={
             <Button variant="primary" data-testid="fast-ok" onClick={closeFastModal}>
               {t('ui.ok')}

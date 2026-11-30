@@ -46,7 +46,15 @@ import {
   type LatLng,
 } from '@oml/game';
 import { creatureName } from '../eventText';
-import { Button, ListRow, Modal, ProgressBar, Pill, Tabs } from '../ui/components';
+import {
+  Button,
+  ListRow,
+  Modal,
+  ProgressBar,
+  Pill,
+  Tabs,
+  useBackdropClose,
+} from '../ui/components';
 import { Icon, type IconName } from '../ui/icons';
 import { ItemIcon } from '../ui/itemIcons';
 import { InstallButton } from '../ui/InstallButton';
@@ -488,6 +496,7 @@ function CreatureDetail({
         <Modal
           title={t(`move.${moveOpen}.name`)}
           testId="move-modal"
+          onClose={() => setMoveOpen(null)}
           actions={
             <Button variant="primary" data-testid="move-modal-ok" onClick={() => setMoveOpen(null)}>
               {t('ui.ok')}
@@ -604,15 +613,16 @@ function TeamScreen({
 
 /**
  * Storage (owner): the team and the stored creatures, two to a row, with their types. A tap
- * asks first ("Put X in storage?" / "Take X out?"), then says what happened; taking out
- * with a full team asks which team creature swaps places. Each window can also open the
- * creature's page (back returns here). The team can be reordered here too (≡ handle).
+ * asks first ("Put X in storage?" / "Take X out?"): Yes, No, and below them a button that
+ * opens the creature's page (back returns here). Yes moves the creature at once, with no
+ * notice after it (owner: the card moving is enough). Taking out with a full team asks which
+ * team creature swaps places. Tapping the grey backdrop closes the question. The team can be
+ * reordered here too (≡ handle).
  */
 type StorageStep =
   | { kind: 'askStore'; uid: string }
   | { kind: 'askTake'; uid: string }
-  | { kind: 'pickSwap'; uid: string }
-  | { kind: 'done'; text: string };
+  | { kind: 'pickSwap'; uid: string };
 
 function StorageScreen({
   t,
@@ -628,24 +638,28 @@ function StorageScreen({
   onScreen: (s: ScreenId) => void;
 }) {
   const [step, setStep] = useState<StorageStep | null>(null);
-  useBackHandler(step !== null, () => setStep(null));
+  const close = () => setStep(null);
+  useBackHandler(step !== null, close);
   const { handle, cardProps } = useReorder((a, b) => update((s) => swapInTeam(s, a, b)));
   const find = (uid: string) => [...save.team, ...save.storage].find((c) => c.uid === uid);
   const name = (uid: string) => {
     const c = find(uid);
     return c ? creatureName(c, t) : '';
   };
-  const open = (uid: string) => {
-    setStep(null);
-    onScreen(`creature:${uid}@storage`);
-  };
-  const viewLink = (uid: string) => (
-    <button type="button" className="link-btn" data-testid="storage-view" onClick={() => open(uid)}>
+  const view = (uid: string) => (
+    <Button
+      className="modal-extra"
+      data-testid="storage-view"
+      onClick={() => {
+        setStep(null);
+        onScreen(`creature:${uid}@storage`);
+      }}
+    >
       {t('storage.view')}
-    </button>
+    </Button>
   );
   const no = (
-    <Button data-testid="storage-no" onClick={() => setStep(null)}>
+    <Button data-testid="storage-no" onClick={close}>
       {t('ui.no')}
     </Button>
   );
@@ -656,30 +670,33 @@ function StorageScreen({
       <Modal
         title={last ? t('storage.cantStoreTitle') : t('storage.askStore', { name: name(step.uid) })}
         testId="storage-modal"
+        onClose={close}
         actions={
-          last ? (
-            <Button variant="primary" data-testid="storage-ok" onClick={() => setStep(null)}>
-              {t('ui.ok')}
-            </Button>
-          ) : (
-            <>
-              {no}
-              <Button
-                variant="primary"
-                data-testid="storage-yes"
-                onClick={() => {
-                  update((s) => moveToStorage(s, step.uid));
-                  setStep({ kind: 'done', text: t('storage.stored1', { name: name(step.uid) }) });
-                }}
-              >
-                {t('ui.yes')}
+          <>
+            {last ? (
+              <Button variant="primary" data-testid="storage-ok" onClick={close}>
+                {t('ui.ok')}
               </Button>
-            </>
-          )
+            ) : (
+              <>
+                <Button
+                  variant="primary"
+                  data-testid="storage-yes"
+                  onClick={() => {
+                    update((s) => moveToStorage(s, step.uid));
+                    close();
+                  }}
+                >
+                  {t('ui.yes')}
+                </Button>
+                {no}
+              </>
+            )}
+            {view(step.uid)}
+          </>
         }
       >
         {last && <p>{t('storage.cantStoreLast', { name: name(step.uid) })}</p>}
-        {viewLink(step.uid)}
       </Modal>
     );
   } else if (step?.kind === 'askTake') {
@@ -687,9 +704,9 @@ function StorageScreen({
       <Modal
         title={t('storage.askTake', { name: name(step.uid) })}
         testId="storage-modal"
+        onClose={close}
         actions={
           <>
-            {no}
             <Button
               variant="primary"
               data-testid="storage-yes"
@@ -697,15 +714,17 @@ function StorageScreen({
                 if (save.team.length >= MAX_TEAM_SIZE)
                   return setStep({ kind: 'pickSwap', uid: step.uid });
                 update((s) => moveToTeam(s, step.uid));
-                setStep({ kind: 'done', text: t('storage.taken1', { name: name(step.uid) }) });
+                close();
               }}
             >
               {t('ui.yes')}
             </Button>
+            {no}
+            {view(step.uid)}
           </>
         }
       >
-        {viewLink(step.uid)}
+        {null}
       </Modal>
     );
   } else if (step?.kind === 'pickSwap') {
@@ -713,6 +732,7 @@ function StorageScreen({
       <Modal
         title={t('storage.pickSwap', { name: name(step.uid) })}
         testId="storage-modal"
+        onClose={close}
         actions={no}
       >
         <div className="creature-grid">
@@ -724,10 +744,7 @@ function StorageScreen({
               data-testid={`swap-with-${c.uid}`}
               onClick={() => {
                 update((s) => swapWithStorage(s, c.uid, step.uid));
-                setStep({
-                  kind: 'done',
-                  text: t('storage.swapped', { name: name(step.uid), other: creatureName(c, t) }),
-                });
+                close();
               }}
             >
               <img src={spriteUrl(c.speciesId)} alt="" className={c.shiny ? 'shiny' : ''} />
@@ -738,20 +755,6 @@ function StorageScreen({
             </button>
           ))}
         </div>
-      </Modal>
-    );
-  } else if (step?.kind === 'done') {
-    modal = (
-      <Modal
-        title={step.text}
-        testId="storage-modal"
-        actions={
-          <Button variant="primary" data-testid="storage-ok" onClick={() => setStep(null)}>
-            {t('ui.ok')}
-          </Button>
-        }
-      >
-        {null}
       </Modal>
     );
   }
@@ -813,6 +816,12 @@ function BagScreen({
    * open until the player closes it (owner), so another one can be used right away.
    */
   const [given, setGiven] = useState<string | null>(null);
+  const closePicker = () => {
+    setUsing(null);
+    setGiven(null);
+  };
+  useBackHandler(using !== null, closePicker);
+  const pickerBackdrop = useBackdropClose(closePicker);
   const items = Object.entries(save.bag).filter(([, n]) => n > 0);
   const targets = [...save.team, ...save.storage];
   return (
@@ -846,7 +855,13 @@ function BagScreen({
         })}
       </div>
       {using && (
-        <div className="modal" role="dialog" aria-modal="true">
+        <div
+          className="modal"
+          role="dialog"
+          aria-modal="true"
+          data-testid="bag-picker"
+          {...pickerBackdrop}
+        >
           <div className="modal-card">
             <h2>
               {t('bag.useOn', { item: t(`item.${using}.name`) })}{' '}
@@ -872,14 +887,7 @@ function BagScreen({
                 </button>
               ))}
             </div>
-            <button
-              className="btn"
-              data-testid="bag-picker-close"
-              onClick={() => {
-                setUsing(null);
-                setGiven(null);
-              }}
-            >
+            <button className="btn" data-testid="bag-picker-close" onClick={closePicker}>
               {t('ui.back')}
             </button>
           </div>

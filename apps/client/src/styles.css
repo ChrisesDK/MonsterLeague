@@ -2618,16 +2618,9 @@ img.shiny,
   color: var(--ink-2);
   font-weight: 700;
 }
-.link-btn {
-  margin-left: var(--sp-2);
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--accent);
-  font: inherit;
-  font-weight: 700;
-  text-decoration: underline;
-  cursor: pointer;
+/* A pop-up's side action (Storage: see the creature) sits apart below Yes and No. */
+.modal-actions .modal-extra {
+  margin-top: var(--sp-3);
 }
 .creature-card.lit {
   border-color: var(--accent);

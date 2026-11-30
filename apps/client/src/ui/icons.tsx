@@ -69,12 +69,13 @@ const PATHS = {
   close: <path d="M6 6l12 12M18 6 6 18" />,
   back: <path d="M15 5 8 12l7 7" />,
   chevron: <path d="M9 5l7 7-7 7" />,
-  /** Team: two creature heads side by side. */
+  /** Team: a person on the left and a smaller one on the right, head and shoulders (owner). */
   team: (
     <>
-      <circle cx="8.5" cy="10" r="4" />
-      <circle cx="16" cy="12" r="3.2" />
-      <path d="M6.5 6.8 5.5 4.5M10.5 6.8l1-2.3M3.5 20c.8-3 2.8-4.5 5-4.5s4.2 1.5 5 4.5M13.5 20c.4-2 1.4-3.3 2.6-3.3S18.7 18 19 20" />
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M3 20c.5-3.6 2.9-5.8 6-5.8s5.5 2.2 6 5.8" />
+      <circle cx="17.3" cy="10.3" r="2.6" />
+      <path d="M15.9 15.1c.4-.2.9-.3 1.4-.3 2.1 0 3.4 1.9 3.7 5.2" />
     </>
   ),
   /** Bag: a drawstring pouch. */
