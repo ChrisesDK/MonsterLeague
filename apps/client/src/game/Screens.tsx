@@ -960,20 +960,24 @@ function MarketScreen({
             return (
               <button
                 key={i.id}
-                className="btn list-btn"
+                className="btn list-btn item-btn"
                 data-testid={`buy-${i.id}`}
                 disabled={!open || i.price! > save.coins}
                 onClick={() => buy(i.id)}
               >
-                <span>
-                  {t(`item.${i.id}.name`)} <span className="muted">×{save.bag[i.id] ?? 0}</span>
-                </span>
-                <span className="muted small">
-                  {open
-                    ? `${t(`item.${i.id}.desc`)} · ${t('coins.amount', { n: i.price! })}`
-                    : dex.open
-                      ? t('market.needsBadges', { n: i.marketBadge! })
-                      : t('market.needsBadge', { badge: t(`badge.${i.marketBadge}.name`) })}
+                {/* the item's picture, as in the bag (owner) */}
+                <ItemIcon id={i.id} />
+                <span className="item-text">
+                  <span>
+                    {t(`item.${i.id}.name`)} <span className="muted">×{save.bag[i.id] ?? 0}</span>
+                  </span>
+                  <span className="muted small">
+                    {open
+                      ? `${t(`item.${i.id}.desc`)} · ${t('coins.amount', { n: i.price! })}`
+                      : dex.open
+                        ? t('market.needsBadges', { n: i.marketBadge! })
+                        : t('market.needsBadge', { badge: t(`badge.${i.marketBadge}.name`) })}
+                  </span>
                 </span>
               </button>
             );
@@ -986,14 +990,17 @@ function MarketScreen({
           {sellable.map(([id, n]) => (
             <button
               key={id}
-              className="btn list-btn"
+              className="btn list-btn item-btn"
               data-testid={`sell-${id}`}
               onClick={() => sell(id)}
             >
-              <span>
-                {t(`item.${id}.name`)} <span className="muted">×{n}</span>
+              <ItemIcon id={id} />
+              <span className="item-text">
+                <span>
+                  {t(`item.${id}.name`)} <span className="muted">×{n}</span>
+                </span>
+                <span className="muted small">{t('market.sellFor', { n: sellPrice(id) })}</span>
               </span>
-              <span className="muted small">{t('market.sellFor', { n: sellPrice(id) })}</span>
             </button>
           ))}
         </div>

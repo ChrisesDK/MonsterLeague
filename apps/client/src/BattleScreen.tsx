@@ -262,9 +262,15 @@ export function BattleScreen({
     } else if (action.type === 'catch' || action.type === 'run' || action.type === 'move')
       setPanel('main');
     else if (action.type === 'item') {
-      const uid = state.sides[0].team[action.target]!.uid;
-      itemTarget.current = uid;
-      setItemTargetUid(uid);
+      // owner: the creature in battle has its HP bar on the stage, so the picker closes at
+      // once and only that bar slides (two bars sliding was confusing and slow); a creature on
+      // the bench slides on its card, then the picker closes
+      if (action.target === state.sides[0].active) setPanel('main');
+      else {
+        const uid = state.sides[0].team[action.target]!.uid;
+        itemTarget.current = uid;
+        setItemTargetUid(uid);
+      }
     }
     const tier = state.sides[1].ai ?? 'wild';
     const result = resolveTurn(state, [action, chooseAiAction(state, 1, tier, dex)], dex);
