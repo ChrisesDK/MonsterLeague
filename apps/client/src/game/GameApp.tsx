@@ -71,6 +71,10 @@ export interface OmlDev {
   }) => string;
   setFast: () => void;
   setBadges: (badges: number[]) => void;
+  /** Marks trainers as beaten (the arenas' nearby trainers, for tests). */
+  beatTrainers: (ids: string[]) => void;
+  /** Marks every arena's nearby trainers in the campaign's region as beaten (for tests). */
+  beatGuards: () => void;
   /** D165: add skilling (tests; markets). */
   addCoins: (n: number) => void;
   /** P22: open these zones (as if routes to them were finished). */
@@ -274,6 +278,24 @@ export function GameApp({ t: appT, locale, onLocale, devTools, welcome = false }
       },
       setFast: () => update((s) => ({ ...s, settings: { ...s.settings, speed: 'fast' } })),
       setBadges: (badges) => update((s) => ({ ...s, badges })),
+      beatGuards: () =>
+        update((s) => {
+          const pois = regions[s.region].pois;
+          const ids = Object.values(pois).flatMap((p) =>
+            p.kind === 'arena'
+              ? (p.guards ?? []).flatMap((g) => {
+                  const q = pois[g];
+                  return q?.kind === 'trainer' ? [q.trainer] : [];
+                })
+              : [],
+          );
+          return { ...s, defeatedTrainers: [...new Set([...s.defeatedTrainers, ...ids])] };
+        }),
+      beatTrainers: (ids) =>
+        update((s) => ({
+          ...s,
+          defeatedTrainers: [...new Set([...s.defeatedTrainers, ...ids])],
+        })),
       see: (id) =>
         update((s) => ({
           ...s,

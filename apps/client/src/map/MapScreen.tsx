@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useBackHandler } from '../ui/backStack';
 import maplibregl, { type GeoJSONSource, type Map as MlMap, type Marker } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { hintMarkerUrl, markerUrl, spriteUrl, stampUrl } from '@oml/art';
+import { badgeUrl, hintMarkerUrl, markerUrl, spriteUrl, stampUrl } from '@oml/art';
 import { MAP_FRAMES, PLAYABLE_MUNICIPALITIES, regions, type Poi, type RegionId } from '@oml/data';
 import type { BattleState, TurnResult } from '@oml/engine';
 import {
@@ -57,6 +57,7 @@ import { formatM, goalTitle } from '../game/goalText';
 import { Button, Modal } from '../ui/components';
 import { buzz } from '../ui/feedback';
 import { Icon } from '../ui/icons';
+import { TypeEmblem } from '../ui/typeEmblems';
 import {
   BATTLE_RADIUS_M,
   MAX_ACCURACY_M,
@@ -186,8 +187,12 @@ type ResultCard =
       won: boolean;
       reward: BattleOutcome['reward'];
       coins: number;
+      /** An arena's junior was beaten: the leader is next (owner: it read like the arena win). */
+      leaderNext: boolean;
     }
-  | { kind: 'text'; text: string };
+  | { kind: 'text'; text: string }
+  /** A rest stop's visit (owner: the place card could vanish with the GPS before it was read). */
+  | { kind: 'rest'; poiId: string; text: string };
 
 function poiDone(p: Poi, save: SaveGame): boolean {
   if (p.kind === 'trainer') return save.defeatedTrainers.includes(p.trainer);
@@ -276,12 +281,15 @@ export function MapScreen({
   const [region, setRegion] = useState<Region | null>(null);
   const [tutorialSpot, setTutorialSpot] = useState<LatLng | null>(null);
   const [result, setResult] = useState<ResultCard | null>(null);
-  const [restMsg, setRestMsg] = useState<{ poiId: string; text: string } | null>(null);
+  /**
+   * The trainer or arena whose pop-up is open (owner: a tap shows who waits there first; a
+   * button starts the battle, so the team can be sorted before).
+   */
+  const [poiOpen, setPoiOpen] = useState<string | null>(null);
+  useBackHandler(poiOpen !== null, () => setPoiOpen(null));
   const [mapReady, setMapReady] = useState(false);
   const [bearing, setBearing] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
-  /** The POI whose card shows when several are in reach (the last stamp tapped). */
-  const [pickedPoi, setPickedPoi] = useState<string | null>(null);
   const [townMap, setTownMap] = useState(false);
   // the back gesture closes the Town Map (owner: back to the game view, no question)
   useBackHandler(townMap, () => setTownMap(false));
@@ -1156,12 +1164,14 @@ export function MapScreen({
       }
     } else if (battle.kind === 'trainer') {
       if (out.won) onGate3?.({ type: 'trainerBeaten' });
+      const beaten = regions[cur.region].trainers[battle.trainerId];
       setResult({
         kind: 'trainer',
         trainerId: battle.trainerId,
         won: out.won,
         reward: out.reward,
         coins: out.coins,
+        leaderNext: out.won && beaten?.arena !== undefined && beaten.tier !== 'leader',
       });
     } else if (out.caught) {
       setResult({
@@ -1187,14 +1197,6 @@ export function MapScreen({
         .filter((p) => distanceM(position, p) <= p.radius + POI_SLACK_M)
         .sort((a, b) => distanceM(position, a) - distanceM(position, b))
     : [];
-  // Press-based (owner): no card pops up by itself; a card shows only for the stamp the
-  // player tapped, while it stays in reach.
-  const here = inReach.find((p) => p.id === pickedPoi) ?? null;
-  const pickedInReach = here !== null;
-  useEffect(() => {
-    if (pickedPoi && !pickedInReach) setPickedPoi(null);
-  }, [pickedPoi, pickedInReach]);
-
   const fightPoi = (poi: Poi) => {
     const st = trainerStatus(saveRef.current, poi);
     if (!st || st.kind !== 'ready') return;
@@ -1205,8 +1207,9 @@ export function MapScreen({
   };
 
   /**
-   * Tapping a stamp (owner request): in reach it acts at once (a rest stop heals, a trainer
-   * or arena starts its next battle, a market opens) and shows its card; out of reach it says
+   * Tapping a stamp (owner request): in reach a rest stop heals and says so in the result
+   * card, a market opens, and a trainer or an arena opens its pop-up (who waits there and
+   * what they say, or why there is no battle) with a button to start. Out of reach it says
    * how far to walk.
    */
   const tapPoi = (poi: Poi) => {
@@ -1223,16 +1226,9 @@ export function MapScreen({
       );
       return;
     }
-    if (poi.kind === 'restStop') {
-      setPickedPoi(poi.id); // the card shows what the rest stop did
-      rest(poi);
-    } else if (poi.kind === 'market') {
-      setPickedPoi(null);
-      onMarket?.(poi.id);
-    } else if (trainerStatus(saveRef.current, poi)?.kind === 'ready') {
-      setPickedPoi(null);
-      fightPoi(poi);
-    } else setPickedPoi(poi.id); // the card says why there is no battle
+    if (poi.kind === 'restStop') rest(poi);
+    else if (poi.kind === 'market') onMarket?.(poi.id);
+    else setPoiOpen(poi.id);
   };
   const tapPoiRef = useRef(tapPoi);
   tapPoiRef.current = tapPoi;
@@ -1254,94 +1250,152 @@ export function MapScreen({
       const mins = Math.max(1, Math.ceil((restockReadyAt(r.save, poi.id) - nowSeconds()) / 60));
       parts.push(t('rest.restockLater', { min: mins }));
     }
-    setRestMsg({ poiId: poi.id, text: parts.join(' ') });
+    setResult({ kind: 'rest', poiId: poi.id, text: parts.join(' ') });
   };
 
-  const poiCard = (() => {
-    // GDD: no encounters or prompts above 25 km/h.
-    if (!here || fast || save.onboarding !== 'done') return null;
-    const title = t(`poi.${here.id}.name`);
-    const closePoi = (
-      <Button
-        round
-        variant="ghost"
-        icon="close"
-        data-testid="poi-close"
-        aria-label={t('townMap.close')}
-        onClick={() => setPickedPoi(null)}
-      />
-    );
-    if (here.kind === 'restStop') {
-      return (
-        <div className="poi-card" data-testid="poi-card" data-poi={here.id}>
-          <img src={stampUrl('restStop')} alt="" className="poi-card-stamp" />
-          <div>
-            <strong>{title}</strong>
-            <p className="muted small" data-testid="poi-text">
-              {restMsg?.poiId === here.id ? restMsg.text : t('rest.prompt')}
-            </p>
-          </div>
-          {closePoi}
-        </div>
+  /**
+   * The trainer and arena pop-up (owner). A trainer: plain, the trainer's name and what they
+   * say before the battle. An arena: its type on a background in that colour, its badge, how
+   * many of its trainers are beaten, in an open region how strong the leader comes, and what
+   * the next opponent (junior or leader) says; never the creatures. A button starts the
+   * battle; closing it (or tapping the grey) leaves time to sort the team, and a tap on the
+   * stamp opens it again. When there is no battle it says why.
+   */
+  const poiModal = (() => {
+    if (!poiOpen || inBattle || fast || save.onboarding !== 'done') return null;
+    const poi = regionPois(save.region).find((p) => p.id === poiOpen);
+    if (!poi || (poi.kind !== 'arena' && poi.kind !== 'trainer')) return null;
+    const dex = regions[save.region];
+    const st = trainerStatus(save, poi)!;
+    const close = () => setPoiOpen(null);
+    const ready = st.kind === 'ready';
+    let status: string | null = null;
+    if (st.kind === 'zoneLocked')
+      status = t('trainer.refuseZone', { zone: t(`zone.${st.zone}.name`) });
+    else if (st.kind === 'locked')
+      status = t('trainer.refuse', { badge: t(`badge.${st.badge}.name`) });
+    else if (st.kind === 'beaten')
+      status =
+        poi.kind === 'arena'
+          ? t('arena.won', { badge: t(`badge.${poi.arena}.name`) })
+          : `“${t(`trainer.${st.trainerId}.defeated`)}”`;
+    else if (st.kind === 'guarded')
+      status = t('arena.guarded', {
+        names: st.trainers.map((id) => t(`trainer.${id}.name`)).join(', '),
+      });
+    else if (st.kind === 'smallTeam') status = t('arena.smallTeam', { n: st.need });
+    else if (st.kind === 'teamFainted' || st.kind === 'noTeam') status = t('map.teamFainted');
+    else if (poi.kind === 'arena')
+      status = t(
+        dex.trainers[st.trainerId]?.tier === 'leader' ? 'arena.leaderNext' : 'arena.juniorFirst',
       );
-    }
-    if (here.kind === 'market') {
-      return (
-        <div className="poi-card" data-testid="poi-card" data-poi={here.id}>
-          <img src={stampUrl('market')} alt="" className="poi-card-stamp" />
-          <div>
-            <strong>{title}</strong>
-            <p className="muted small">{t('market.prompt', { coins: save.coins })}</p>
-          </div>
-          <Button variant="primary" data-testid="poi-action" onClick={() => onMarket?.(here.id)}>
-            {t('market.open')}
+    const fight = () => {
+      close();
+      // the pop-up may stay open while the player walks off: the battle needs the place near
+      if (!inReach.some((p) => p.id === poi.id)) {
+        const d = position ? distanceM(position, poi) : 0;
+        setToast(
+          t('map.walkCloserPoi', {
+            name: t(`poi.${poi.id}.name`),
+            m: Math.max(1, Math.round(d - poi.radius)),
+          }),
+        );
+        return;
+      }
+      fightPoi(poi);
+    };
+    // what the next opponent says before the battle
+    const quote = ready ? (
+      <blockquote className="trainer-quote" data-testid="poi-quote">
+        <strong>{t(`trainer.${st.trainerId}.name`)}</strong>
+        <span>“{t(`trainer.${st.trainerId}.intro`)}”</span>
+      </blockquote>
+    ) : null;
+    const actions = (
+      <>
+        {ready && (
+          <Button variant="primary" data-testid="poi-fight" onClick={fight}>
+            {t('trainer.battle')}
           </Button>
-          {closePoi}
-        </div>
-      );
-    }
-    const st = trainerStatus(save, here)!;
-    let body: string;
-    let action: React.ReactNode = null;
-    if (st.kind === 'zoneLocked') {
-      body = t('trainer.refuseZone', { zone: t(`zone.${st.zone}.name`) });
-    } else if (st.kind === 'locked') {
-      body = t('trainer.refuse', { badge: t(`badge.${st.badge}.name`) });
-    } else if (st.kind === 'beaten') {
-      body =
-        here.kind === 'arena'
-          ? t('arena.won', { badge: t(`badge.${here.arena}.name`) })
-          : t(`trainer.${st.trainerId}.defeated`);
-    } else if (st.kind === 'smallTeam') {
-      body = t('arena.smallTeam', { n: st.need });
-    } else if (st.kind === 'teamFainted' || st.kind === 'noTeam') {
-      body = t('map.teamFainted');
-    } else {
-      const who = t(`trainer.${st.trainerId}.name`);
-      const isLeader = regions[saveRef.current.region].trainers[st.trainerId]?.tier === 'leader';
-      body = `${who}: “${t(`trainer.${st.trainerId}.intro`)}”`;
-      if (here.kind === 'arena')
-        body = `${t(isLeader ? 'arena.leaderNext' : 'arena.juniorFirst')} ${body}`;
-      // P28 (owner): at the arena, what the leader's strength means for this player now
-      if (isLeader && regions[saveRef.current.region].open) body += ` ${tierLine(save.badges, t)}`;
-      action = (
-        <Button variant="primary" data-testid="poi-action" onClick={() => fightPoi(here)}>
-          {t('trainer.battle')}
+        )}
+        <Button data-testid="poi-close" onClick={close}>
+          {t(ready ? 'trainer.notNow' : 'townMap.close')}
         </Button>
+      </>
+    );
+    const attrs = { 'data-poi': poi.id, 'data-state': st.kind, 'data-kind': poi.kind };
+    if (poi.kind === 'trainer') {
+      const trainerId = poi.trainer;
+      return (
+        <Modal
+          title={t(`trainer.${trainerId}.name`)}
+          testId="poi-modal"
+          attrs={attrs}
+          onClose={close}
+          actions={actions}
+        >
+          <div className="trainer-head">
+            <img src={stampUrl('trainer', poiDone(poi, save))} alt="" className="poi-card-stamp" />
+            <span className="muted small">{t(`poi.${poi.id}.name`)}</span>
+          </div>
+          {ready ? (
+            <p className="trainer-quote" data-testid="poi-quote">
+              “{t(`trainer.${trainerId}.intro`)}”
+            </p>
+          ) : (
+            <p className="small" data-testid="poi-status">
+              {status}
+            </p>
+          )}
+        </Modal>
       );
     }
+    const type = dex.arenaSites[poi.arena - 1]?.type ?? null;
+    const won = save.badges.includes(poi.arena);
+    const beaten = poi.trainers.filter((id) => save.defeatedTrainers.includes(id)).length;
     return (
-      <div className="poi-card" data-testid="poi-card" data-poi={here.id} data-state={st.kind}>
-        <img src={stampUrl(here.kind, poiDone(here, save))} alt="" className="poi-card-stamp" />
-        <div>
-          <strong>{title}</strong>
-          <p className="small" data-testid="poi-text">
-            {body}
-          </p>
+      <Modal
+        title={t('townMap.arenaLabel', { place: t(`arenaSite.${poi.arena}.name`) })}
+        testId="poi-modal"
+        attrs={attrs}
+        className="arena-modal"
+        style={{ '--type-color': type ? dex.typeColors[type] : 'var(--accent)' } as CSSProperties}
+        onClose={close}
+        actions={actions}
+      >
+        {/* the arena's type as art behind the facts (owner) */}
+        <TypeEmblem type={type} className="arena-art" />
+        <div className="arena-hero" data-type={type ?? 'mixed'}>
+          <img
+            src={badgeUrl(poi.arena, won, save.region)}
+            alt=""
+            className="arena-badge"
+            data-testid="arena-badge"
+          />
+          <div className="arena-hero-text">
+            <strong>{t(`badge.${poi.arena}.name`)}</strong>
+            {won && <span className="small">{t('arena.badgeWon')}</span>}
+          </div>
         </div>
-        {action}
-        {closePoi}
-      </div>
+        <ul className="arena-facts">
+          <li>
+            {t('arena.typeLabel')}{' '}
+            <span className="type-chip" data-testid="arena-type">
+              {type ? t(`type.${type}.name`) : t('arena.mixed')}
+            </span>
+          </li>
+          <li data-testid="arena-beaten">
+            {t('arena.trainersBeaten', { n: beaten, of: poi.trainers.length })}
+          </li>
+          {dex.open && !won && <li>{tierLine(save.badges, t)}</li>}
+        </ul>
+        {status && (
+          <p className="small" data-testid="poi-status">
+            {status}
+          </p>
+        )}
+        {quote}
+      </Modal>
     );
   })();
 
@@ -1653,6 +1707,7 @@ export function MapScreen({
           )}
         </div>
       </div>
+      {poiModal}
       {fastModal && (
         <Modal
           title={t('map.fastTitle')}
@@ -1696,7 +1751,15 @@ export function MapScreen({
           </div>
         )}
         {result && (
-          <div className="poi-card result-card" data-testid="result-card" role="status">
+          <div
+            className="poi-card result-card"
+            data-testid="result-card"
+            data-poi={result.kind === 'rest' ? result.poiId : undefined}
+            role="status"
+          >
+            {result.kind === 'rest' && (
+              <img src={stampUrl('restStop')} alt="" className="poi-card-stamp" />
+            )}
             <div>
               {result.kind === 'trainer' ? (
                 <>
@@ -1710,6 +1773,11 @@ export function MapScreen({
                       ? `“${t(`trainer.${result.trainerId}.defeated`)}”`
                       : t('map.lostTrainer')}
                   </p>
+                  {result.leaderNext && (
+                    <p className="small" data-testid="leader-next">
+                      <strong>{t('arena.leaderWaits')}</strong>
+                    </p>
+                  )}
                   {result.coins > 0 && (
                     <p className="small" data-testid="reward-coins">
                       {t('trainer.coins', { n: result.coins })}
@@ -1724,6 +1792,13 @@ export function MapScreen({
                     </p>
                   )}
                 </>
+              ) : result.kind === 'rest' ? (
+                <>
+                  <strong>{t(`poi.${result.poiId}.name`)}</strong>
+                  <p className="small" data-testid="rest-text">
+                    {result.text}
+                  </p>
+                </>
               ) : (
                 <p className="small">{result.text}</p>
               )}
@@ -1731,7 +1806,6 @@ export function MapScreen({
             <Button onClick={() => setResult(null)}>{t('ui.ok')}</Button>
           </div>
         )}
-        {!result && poiCard}
         {nearbyOpen && (
           <div
             className="nearby"

@@ -36,7 +36,7 @@ if two regions overlap.
 
 | Region                   | Level | State                                                                                     | GDD   | Region data                         | Basemap                    | Testers                          |
 | ------------------------ | ----- | ----------------------------------------------------------------------------------------- | ----- | ----------------------------------- | -------------------------- | -------------------------------- |
-| Odense                   | R1.22 | Playable: open region (P28), arenas 1–8 in any order                                      | v1.19 | a38b19ead5ca                        | 24 Nov 2026 build, 16.2 MB | Odense residents (from Nov 2026) |
+| Odense                   | R1.23 | Playable: open region (P28), arenas 1–8 in any order                                      | v1.19 | a38b19ead5ca                        | 24 Nov 2026 build, 16.2 MB | Odense residents (from Nov 2026) |
 | Svendborg                | R1.4  | Playable (D181): open region (D195), arenas 1–8 in any order, 55 creatures, ferry islands | v1.19 | see `region/svendborg/version.json` | 24 Nov 2026 build, 12.1 MB | Svendborg residents (after R1)   |
 | Other Fyn municipalities | —     | Shown on the Fyn map, not playable                                                        | —     | —                                   | —                          | —                                |
 
@@ -89,6 +89,8 @@ Statuses: `pending` · `apply` · `adapt` · `done` · `skip` · `n/a` (a note m
 | D203 One-hour creatures (spawn algorithm 7); storage, team order and battle menus           | shared    | 2026-11-28 | done                                                          | done                          |
 | D204 Spring Dew (PP item); swap on drop; corner types; low battle cards                     | shared    | 2026-11-29 | done                                                          | done                          |
 | D206 Storage questions, pop-ups close on the backdrop, Fyn borders, blank Town Map fix      | shared    | 2026-11-30 | done                                                          | done                          |
+| D207 Pop-ups before trainer and arena battles; rest stops in the result card; market icons  | shared    | 2026-11-30 | done                                                          | done                          |
+| D208 Arenas want the two nearest trainers in their zone beaten first (`guards`)             | odense    | 2026-11-30 | done                                                          | pending                       |
 
 ## Features
 

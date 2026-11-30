@@ -116,15 +116,22 @@ const ICON: Record<StampKind, string> = {
   ].join(''),
 };
 
-/** A POI stamp (64×64 viewBox). `done` draws a "beaten" tick. */
+/**
+ * The stamps that can be done (owner): a beaten trainer, a won arena. Rest stops, markets and
+ * destinations are places to come back to, never done, so they have no grey look.
+ */
+export const DONE_STAMP_KINDS: readonly StampKind[] = ['arena', 'trainer'];
+
+/** A POI stamp (64×64 viewBox). `done` (a beaten trainer, a won arena) is greyed out; the
+ * grey is the only sign (owner: no tick). Other kinds ignore `done`. */
 export function stampSvg(kind: StampKind, done = false): string {
+  done = done && DONE_STAMP_KINDS.includes(kind);
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img">`,
     stampFrame(done ? '#a99c8a' : STAMP_COLOUR[kind]),
-    ICON[kind],
     done
-      ? `<circle cx="50" cy="50" r="9" fill="${PAPER}" stroke="${INK}" stroke-width="2"/><path d="M45 50 l4 4 l7 -8" fill="none" stroke="#2f7a45" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`
-      : '',
+      ? `<filter id="grey"><feColorMatrix type="saturate" values="0"/></filter><g filter="url(#grey)" opacity="0.6">${ICON[kind]}</g>`
+      : ICON[kind],
     `</svg>`,
   ].join('');
 }

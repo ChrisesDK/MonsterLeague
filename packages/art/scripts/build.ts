@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { creatureSvg, hintMarkerSvg, markerSvg } from '../src/creature';
 import { allSpeciesIds, artInput } from '../src/inputs';
 import { BADGE_REGIONS, badgeSvg } from '../src/badges';
-import { stampSvg, STAMP_KINDS } from '../src/stamps';
+import { DONE_STAMP_KINDS, stampSvg, STAMP_KINDS } from '../src/stamps';
 import { FONTS, type AssetEntry } from '../src/manifest';
 
 const root = (p: string) => fileURLToPath(new URL(`../${p}`, import.meta.url));
@@ -55,7 +55,8 @@ const extra = (file: string, kind: AssetEntry['kind'], svg: string) => {
 };
 for (const kind of STAMP_KINDS) {
   extra(`generated/stamps/${kind}.svg`, 'stamp', stampSvg(kind));
-  extra(`generated/stamps/${kind}_done.svg`, 'stamp', stampSvg(kind, true));
+  if (DONE_STAMP_KINDS.includes(kind))
+    extra(`generated/stamps/${kind}_done.svg`, 'stamp', stampSvg(kind, true));
 }
 for (let arena = 1; arena <= 8; arena++) {
   for (const region of BADGE_REGIONS) {
@@ -69,5 +70,5 @@ for (let arena = 1; arena <= 8; arena++) {
 }
 writeFileSync(root('assets.json'), JSON.stringify({ assets, fonts: FONTS }, null, 2) + '\n');
 console.log(
-  `Wrote ${assets.length} assets (${allSpeciesIds().length} species × sprite + marker, 1 hint, ${STAMP_KINDS.length * 2} stamps, ${BADGE_REGIONS.length * 16} badges).`,
+  `Wrote ${assets.length} assets (${allSpeciesIds().length} species × sprite + marker, 1 hint, ${STAMP_KINDS.length + DONE_STAMP_KINDS.length} stamps, ${BADGE_REGIONS.length * 16} badges).`,
 );

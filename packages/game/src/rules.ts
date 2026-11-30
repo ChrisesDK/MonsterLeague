@@ -380,13 +380,16 @@ export type TrainerStatus =
   | { kind: 'zoneLocked'; zone: string }
   | { kind: 'beaten'; trainerId: string }
   | { kind: 'needsJunior'; trainerId: string }
+  /** Owner (v1.35): the trainers near the arena come first; their trainer ids, still unbeaten. */
+  | { kind: 'guarded'; trainers: string[] }
   | { kind: 'smallTeam'; need: number }
   | { kind: 'teamFainted' }
   | { kind: 'noTeam' };
 
 /**
  * What happens when the player is inside a trainer or arena POI's radius (P22): trainers and
- * arenas wait until their zone is open; an arena's leader also needs badge n − 1.
+ * arenas wait until their zone is open; an arena's leader also needs badge n − 1; an arena
+ * also waits until the trainers near it (`guards`) are beaten (owner, v1.35).
  */
 export function trainerStatus(
   save: SaveGame,
@@ -400,6 +403,13 @@ export function trainerStatus(
   const order = poi.kind === 'arena' ? poi.trainers : [poi.trainer];
   const next = order.find((id) => !save.defeatedTrainers.includes(id));
   if (!next) return { kind: 'beaten', trainerId: order[order.length - 1]! };
+  if (poi.kind === 'arena') {
+    const left = (poi.guards ?? [])
+      .map((g) => dex.pois[g])
+      .flatMap((g) => (g?.kind === 'trainer' ? [g.trainer] : []))
+      .filter((id) => !save.defeatedTrainers.includes(id));
+    if (left.length > 0) return { kind: 'guarded', trainers: left };
+  }
   if (save.team.length === 0) return { kind: 'noTeam' };
   // P28 (owner): an arena wants a real team, never the starter alone.
   if (dex.open && poi.kind === 'arena' && save.team.length < ARENA_MIN_TEAM)

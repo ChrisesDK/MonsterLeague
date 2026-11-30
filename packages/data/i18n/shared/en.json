@@ -414,7 +414,7 @@
   "townMap.needs": "Needs",
   "townMap.needsBadge": "The {badge}",
   "townMap.badgeEarned": "Nothing: the {badge} is yours",
-  "townMap.arenaOpen": "Open: beat the junior trainer, then the leader",
+  "townMap.arenaOpen": "Open: beat the trainers nearby, the junior trainer, then the leader",
   "townMap.arenaLabel": "Arena at {place}",
   "townMap.later": "Opens in a later update",
   "townMap.restOpen": "Nothing: free for everyone",
@@ -614,7 +614,7 @@
   "onboarding.location.howIos": "On iPhone: Settings → Privacy & Security → Location Services: turn it on, and under Safari Websites choose \"While Using the App\". If Safari asked before and you said no, tap \"aA\" next to the address → Website Settings → Location → Allow. Then try again.",
   "onboarding.location.retry": "Try again",
   "townMap.challenge": "Challenge",
-  "townMap.arenaSteps": "Beat the junior trainer, then the leader",
+  "townMap.arenaSteps": "Beat the trainers nearby, the junior trainer, then the leader",
   "welcome.try.arenas": "Win the eight arenas in any order. Each leader brings a stronger team for every badge you already have.",
   "arena.tier.none": "You have no badges yet, so the leader brings their lightest team.",
   "arena.tier.one": "You have 1 badge, so the leader brings a stronger team.",
@@ -643,5 +643,12 @@
   "storage.cantStoreTitle": "Can't be stored",
   "storage.cantStoreLast": "{name} can't be put in storage: it is the only creature on your team.",
   "storage.askTake": "Take {name} out?",
-  "storage.pickSwap": "Your team is full. Who should {name} swap places with?"
+  "storage.pickSwap": "Your team is full. Who should {name} swap places with?",
+  "arena.mixed": "Mixed",
+  "arena.trainersBeaten": "Trainers beaten: {n} of {of}",
+  "arena.badgeWon": "Won",
+  "arena.leaderWaits": "The arena's leader is waiting for you now. Tap the arena when you're ready.",
+  "trainer.notNow": "Not now",
+  "arena.typeLabel": "Type:",
+  "arena.guarded": "The arena takes you on once you have beaten the trainers nearby: {names}."
 }

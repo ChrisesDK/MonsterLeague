@@ -43,12 +43,25 @@ describe('P28: an open region', () => {
     const save = fresh();
     for (const z of Object.keys(dex.zones)) expect(isZoneOpen(save, z)).toBe(true);
     for (let a = 1; a <= 8; a++) expect(arenaReady(save, a)).toBe(true);
+    // the owner (v1.35): the two trainers near the arena come first
+    const arena5 = dex.pois.arena5!;
+    if (arena5.kind !== 'arena') throw new Error('arena5 is an arena');
+    const guards = arena5.guards!.map((g) => {
+      const poi = dex.pois[g]!;
+      if (poi.kind !== 'trainer') throw new Error(`${g} is a trainer`);
+      return poi.trainer;
+    });
+    expect(guards).toHaveLength(2);
+    expect(trainerStatus(save, arena5)).toEqual({ kind: 'guarded', trainers: guards });
+    const one = { ...save, defeatedTrainers: [guards[0]!] };
+    expect(trainerStatus(one, arena5)).toEqual({ kind: 'guarded', trainers: [guards[1]] });
+    const cleared = { ...save, defeatedTrainers: guards };
     // the owner: never the starter alone; an arena wants ARENA_MIN_TEAM creatures
-    expect(trainerStatus(save, dex.pois.arena5!)).toEqual({
+    expect(trainerStatus(cleared, arena5)).toEqual({
       kind: 'smallTeam',
       need: ARENA_MIN_TEAM,
     });
-    const team = addCreatureForTest(addCreatureForTest(save, 'torvdue', 5), 'mosbille', 5);
+    const team = addCreatureForTest(addCreatureForTest(cleared, 'torvdue', 5), 'mosbille', 5);
     expect(trainerStatus(team, dex.pois.arena5!)).toEqual({
       kind: 'ready',
       trainerId: 'arena5_junior',

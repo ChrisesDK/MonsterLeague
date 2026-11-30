@@ -7,6 +7,7 @@ import {
   useEffect,
   useRef,
   type ButtonHTMLAttributes,
+  type CSSProperties,
   type PointerEvent,
   type ReactNode,
 } from 'react';
@@ -256,6 +257,8 @@ export function Modal({
   testId,
   className,
   onClose,
+  style,
+  attrs,
 }: {
   title: string;
   children: ReactNode;
@@ -264,6 +267,9 @@ export function Modal({
   className?: string;
   /** Tapping the grey backdrop calls this (leave it out for questions that need an answer). */
   onClose?: () => void;
+  style?: CSSProperties;
+  /** Extra data attributes on the pop-up (what it is about, for tests and styling). */
+  attrs?: Record<`data-${string}`, string>;
 }) {
   const backdrop = useBackdropClose(onClose);
   return (
@@ -273,6 +279,8 @@ export function Modal({
       aria-modal="true"
       aria-label={title}
       data-testid={testId}
+      style={style}
+      {...attrs}
       {...backdrop}
     >
       <div className="modal-card">

@@ -429,7 +429,7 @@ test('Town Map: zones, arenas and routes; a card tells what a place needs (P22)'
   // P28: Odense is open: arena 2 takes a challenge now, at the strength for 0 badges
   await page.getByTestId('tm-arena-2').evaluate((e) => (e as HTMLElement).click());
   await expect(page.getByTestId('townmap-needs')).toHaveText(
-    'Beat the junior trainer, then the leader',
+    'Beat the trainers nearby, the junior trainer, then the leader',
   );
   await expect(page.getByTestId('townmap-distance')).toContainText('straight line');
   await page.getByTestId('tm-route-route1').evaluate((e) => (e as HTMLElement).click());
@@ -625,9 +625,68 @@ test('POI stamps are pressable (owner): in reach a rest stop heals and a trainer
     'rest_library',
     async () => ((await dev(page, 'save')) as { team: { hp: number }[] }).team[0]!.hp > 1,
   );
-  // a trainer in reach: the tap starts the battle
+  // the heal says so in the result card at the bottom (owner)
+  await expect(page.locator('[data-testid=result-card][data-poi=rest_library]')).toContainText(
+    'healed',
+  );
+  await page.locator('[data-testid=result-card] .btn').click();
+  // a trainer in reach: the tap opens a plain pop-up with the trainer's name and what they
+  // say; the grey closes it, and its Fight button starts the battle (owner)
   await teleport(page, lise);
-  await pressUntil(page, 'trainer_lise', () => page.locator('main.battle').isVisible());
+  const modal = page.locator('[data-testid=poi-modal][data-poi=trainer_lise]');
+  await pressUntil(page, 'trainer_lise', () => modal.isVisible());
+  await expect(modal).toHaveAttribute('data-state', 'ready');
+  await expect(modal.getByTestId('poi-quote')).toBeVisible();
+  expect(await modal.evaluate((e) => e.classList.contains('arena-modal'))).toBe(false);
+  await modal.click({ position: { x: 8, y: 8 } });
+  await expect(modal).toHaveCount(0);
+  await pressUntil(page, 'trainer_lise', () => modal.isVisible());
+  await expect(modal.getByTestId('poi-close')).toHaveText('Not now');
+  await modal.getByTestId('poi-fight').click();
+  await expect(page.locator('main.battle')).toBeVisible();
+});
+
+test('the arena pop-up (owner): its type on a coloured background, its badge, the next opponent says something, and a button starts', async ({
+  page,
+}) => {
+  await startDone(page);
+  await teleport(page, KONGENS_HAVE);
+  const modal = page.locator('[data-testid=poi-modal][data-poi=arena1]');
+  // first the two trainers near the arena (owner): the pop-up names them, no Fight button
+  await pressUntil(page, 'arena1', () => modal.isVisible());
+  await expect(modal).toHaveAttribute('data-state', 'guarded');
+  await expect(modal.getByTestId('poi-status')).toContainText('Lise');
+  await expect(modal.getByTestId('poi-status')).toContainText('Niels');
+  await expect(modal.getByTestId('poi-fight')).toHaveCount(0);
+  await modal.getByTestId('poi-close').click();
+  await dev(page, 'beatGuards');
+  // then the starter alone is too small a team: the pop-up says so and has no Fight button
+  await pressUntil(page, 'arena1', () => modal.isVisible());
+  await expect(modal).toHaveClass(/arena-modal/);
+  await expect(modal.getByTestId('arena-type')).toHaveText('Folk');
+  // the type as art behind the facts
+  await expect(modal.locator('.arena-art[data-emblem=folk]')).toBeVisible();
+  await expect(modal.getByTestId('arena-badge')).toBeVisible();
+  await expect(modal.getByTestId('arena-beaten')).toContainText('0 of 2');
+  await expect(modal).toHaveAttribute('data-state', 'smallTeam');
+  await expect(modal.getByTestId('poi-fight')).toHaveCount(0);
+  // the background carries the type colour
+  expect(
+    await modal.locator('.modal-card').evaluate((e) => getComputedStyle(e).backgroundImage),
+  ).toContain('gradient');
+  // the grey closes it; nothing starts
+  await modal.click({ position: { x: 8, y: 8 } });
+  await expect(modal).toHaveCount(0);
+  await expect(page.locator('main.battle')).toHaveCount(0);
+  // with a team of three the junior waits, says something, and Fight starts the battle
+  await dev(page, 'addCreature', 'torvdue', 8);
+  await dev(page, 'addCreature', 'torvdue', 8);
+  await pressUntil(page, 'arena1', () => modal.isVisible());
+  await expect(modal).toHaveAttribute('data-state', 'ready');
+  await expect(modal.getByTestId('poi-quote')).toBeVisible();
+  await expect(modal.getByTestId('poi-close')).toHaveText('Not now');
+  await modal.getByTestId('poi-fight').click();
+  await expect(page.locator('main.battle')).toBeVisible();
 });
 
 test('Market (D165): buy with skilling, sell back for half; back returns to the map', async ({
@@ -645,7 +704,7 @@ test('Market (D165): buy with skilling, sell back for half; back returns to the 
   ).pois.find((p) => p.id === 'market_vestergade')!;
   await teleport(page, market);
   // no card pops up by itself; pressing the market's stamp opens the market
-  await expect(page.locator('[data-testid=poi-card]')).toHaveCount(0);
+  await expect(page.locator('[data-testid=poi-modal]')).toHaveCount(0);
   await pressUntil(page, 'market_vestergade', () => page.getByTestId('screen-market').isVisible());
   await expect(page.getByTestId('market-coins')).toContainText('300');
   // Good Charms wait for badge 2
@@ -1166,7 +1225,8 @@ test('map credits start closed, open and close on tap, and lie above the game bu
   // they prefer to be closed: open, then a touch anywhere else folds them away
   await button.click();
   await expect(text('.map-screen')).toBeVisible();
-  await page.mouse.click(195, 420);
+  // (an empty spot: the arena stamp at Kongens Have would open its pop-up)
+  await page.mouse.click(60, 300);
   await expect(text('.map-screen')).toBeHidden();
   // Town Map: closed at start too
   await page.getByTestId('townmap-button').click();
@@ -1712,8 +1772,10 @@ test('battle menus close when the player is done: an item shows the HP rising, a
   await expect(battle).toHaveAttribute('data-busy', 'false', { timeout: 20_000 });
   type T = { team: { uid: string; hp: number }[] };
   const team = ((await dev(page, 'save')) as T).team;
-  // a tonic: pick the creature by its sprite card; its HP rises, then the picker closes and
-  // the moves show while the turn still plays
+  // a tonic on the creature in battle (owner): the picker closes at once and only the
+  // battle's own HP bar rises
+  const stageHp = page.locator('.combatant.side-0 .hpbar');
+  const stageBefore = Number(await stageHp.getAttribute('aria-valuenow'));
   await page.locator('.action-row .btn').nth(1).click();
   await page.locator('.list-panel .list-btn[data-item=small_tonic]').click();
   await expect(page.locator('.battle-pick')).toHaveCount(team.length);
@@ -1723,11 +1785,23 @@ test('battle menus close when the player is done: an item shows the HP rising, a
     await page.locator('.list-panel').evaluate((e) => e.scrollHeight <= e.clientHeight + 1),
   ).toBe(true);
   const lead = team[0]!.uid;
-  const before = Number((await page.getByTestId(`pick-hp-${lead}`).textContent())!.split('/')[0]);
   await page.getByTestId(`pick-${lead}`).click();
+  await expect(page.locator('.battle-pick')).toHaveCount(0, { timeout: 500 });
+  await expect(page.locator('.move-grid')).toBeVisible();
+  await expect
+    .poll(async () => Number(await stageHp.getAttribute('aria-valuenow')))
+    .toBeGreaterThan(stageBefore);
+  await expect(battle).toHaveAttribute('data-busy', 'false', { timeout: 20_000 });
+  // a tonic on a creature on the bench: its card's HP rises, then the picker closes and the
+  // moves show while the turn still plays
+  await page.locator('.action-row .btn').nth(1).click();
+  await page.locator('.list-panel .list-btn[data-item=small_tonic]').click();
+  const bench = team[2]!.uid;
+  const before = Number((await page.getByTestId(`pick-hp-${bench}`).textContent())!.split('/')[0]);
+  await page.getByTestId(`pick-${bench}`).click();
   await expect
     .poll(async () =>
-      Number((await page.getByTestId(`pick-hp-${lead}`).textContent())!.split('/')[0]),
+      Number((await page.getByTestId(`pick-hp-${bench}`).textContent())!.split('/')[0]),
     )
     .toBeGreaterThan(before);
   await expect(page.locator('.move-grid')).toBeVisible({ timeout: 3000 });

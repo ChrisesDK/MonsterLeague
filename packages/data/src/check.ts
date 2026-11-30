@@ -131,6 +131,13 @@ export function checkContent(dex: Dex): string[] {
           errors.push(`${where}: junior "${id}" must be a trainer, not a leader`);
       });
       if (p.trainers.length > 3) errors.push(`${where}: GDD allows 1–2 junior trainers`);
+      for (const g of p.guards ?? []) {
+        const guard = dex.pois[g];
+        if (!guard || guard.kind !== 'trainer')
+          errors.push(`${where}: guard "${g}" is not a trainer POI`);
+        else if (guard.zone !== p.zone)
+          errors.push(`${where}: guard "${g}" stands in another zone`);
+      }
     } else if (p.kind === 'restStop') {
       for (const itemId of Object.keys(p.restock))
         if (!dex.items[itemId]) errors.push(`${where}: restock item "${itemId}" does not exist`);

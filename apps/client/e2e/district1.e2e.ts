@@ -116,10 +116,15 @@ async function fight(page: Page, opts: { charm?: boolean; move?: string } = {}):
  * or arena starts its battle, a rest stop heals; otherwise a card says why. Returns the card.
  */
 async function tapPoi(page: Page, poiId: string) {
+  const ok = page.locator('[data-testid=result-card] .btn');
+  if (await ok.isVisible().catch(() => false)) await ok.click();
   await teleport(page, at(poiId));
-  const card = page.locator(`[data-testid=poi-card][data-poi=${poiId}]`);
+  // a rest stop answers in the result card; a trainer or arena opens its pop-up (owner)
+  const card = page.locator(
+    `[data-testid=poi-modal][data-poi=${poiId}], [data-testid=result-card][data-poi=${poiId}]`,
+  );
   const acted = page.locator(
-    `[data-testid=poi-card][data-poi=${poiId}], main.battle, [data-testid=screen-market]`,
+    `[data-testid=poi-modal][data-poi=${poiId}], [data-testid=result-card][data-poi=${poiId}], main.battle, [data-testid=screen-market]`,
   );
   // the simulated GPS fix lands a moment after the teleport, and a jump reads as moving
   // fast: press once the place is in reach (a second press would act twice)
@@ -128,6 +133,9 @@ async function tapPoi(page: Page, poiId: string) {
     .waitFor({ state: 'attached', timeout: 45_000 });
   await page.getByTestId(`poi-stamp-${poiId}`).evaluate((e) => (e as HTMLElement).click());
   await acted.first().waitFor({ state: 'visible', timeout: 15_000 });
+  // trainers and arenas ask first (owner): start the battle when there is one
+  const fight = page.getByTestId('poi-fight');
+  if (await fight.isVisible().catch(() => false)) await fight.click();
   return card;
 }
 
@@ -318,6 +326,12 @@ test('onboarding to badge 2 (districts 1 and 2, open wildlife), with reloads', a
     .catch(() => undefined);
 
   // ---- arena 1: junior first, then the leader ------------------------------------------------
+  // the arena first wants its two nearby trainers beaten (owner, v1.35): it says so
+  card = await tapPoi(page, 'arena1');
+  await expect(card).toHaveAttribute('data-state', 'guarded');
+  await expect(card.getByTestId('poi-status')).toContainText('Niels');
+  await card.getByTestId('poi-close').click();
+  await dev(page, 'beatGuards');
   card = await tapPoi(page, 'rest_library');
   await dev(page, 'setTeamLevel', 15);
   await dev(page, 'addCreature', 'gnistkat', 15);

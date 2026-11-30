@@ -282,7 +282,18 @@ describe('district 1 run: trainers, losing, rest stops, arena 1, badge', () => {
     expect(rest.restocked).toEqual({ basic_charm: 5, small_tonic: 2 });
     for (const c of save.team) expect(c.hp).toBe(getMaxHp(c));
 
-    // Arena: never with the starter alone (P28), then junior before leader, then the badge.
+    // Arena: the two trainers nearby first (owner, v1.35: Lise and Niels), never with the
+    // starter alone (P28), then junior before leader, then the badge.
+    expect(trainerStatus(save, poi('arena1'))).toEqual({
+      kind: 'guarded',
+      trainers: ['route1_lise', 'route1_niels'],
+    });
+    save = { ...save, defeatedTrainers: [...save.defeatedTrainers, 'route1_lise'] };
+    expect(trainerStatus(save, poi('arena1'))).toEqual({
+      kind: 'guarded',
+      trainers: ['route1_niels'],
+    });
+    save = { ...save, defeatedTrainers: [...save.defeatedTrainers, 'route1_niels'] };
     expect(trainerStatus(save, poi('arena1'))).toEqual({ kind: 'smallTeam', need: 3 });
     save = {
       ...save,

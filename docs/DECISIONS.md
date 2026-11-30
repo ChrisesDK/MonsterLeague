@@ -2203,3 +2203,42 @@ length, position resolution and spawn tables>`.
     `fyn.geojson` for the coast step (D197); the region files were not rebuilt, so a later
     `pnpm region:build` may move a few coastal cells.
   - Team icon: two plain people, head and shoulders, the left one bigger (no horns).
+- **D207. Pop-ups before battles, rest stops in the result card** (owner, GDD v1.35).
+  - Rest stops: the visit's text (healed / already healthy, restock) goes to the result card
+    (`kind: 'rest'`, the stamp and the place's name, OK). The old place card was shown only
+    while the stamp stayed in reach (`pickedInReach`), so a GPS jump of a few metres removed it
+    at once: on the phone the tap seemed to do nothing. The result card doesn't depend on
+    reach.
+  - Trainers and arenas: a tap in reach opens one pop-up (`poiModal`, `data-poi`, `data-state`
+    = `trainerStatus`). The place card (`poiCard`, `pickedPoi`) is gone: markets open
+    directly, rest stops use the result card, and the pop-up says why there is no battle. The
+    pop-up stays open if the player walks off (GPS jitter), so Fight checks reach again and
+    says how far to walk. The arena's background is the type colour (`--type-color`, from
+    `typeColors`; a mixed arena uses the accent) as a corner glow and fine stripes; the
+    trainer pop-up has no background art (owner). "What they say" is the trainer's existing
+    `intro` text.
+  - Junior win: the trainer result card gets `leaderNext` when the beaten trainer belongs to
+    an arena and is not its leader (owner: winning the arena's first battle read like winning
+    the arena; the badge ceremony comes only after the leader).
+  - Stamps: `stampSvg(kind, done)` draws the icon greyed (an SVG saturate-0 filter at 60 %
+    opacity) on the grey frame and no tick (owner). Arenas already used the done stamp once
+    their badge is won. Only trainers and arenas have a done look (`DONE_STAMP_KINDS`); rest
+    stops, markets and destinations are places to come back to and never look done (their
+    grey files are deleted, `stampUrl` ignores `done` for them). Zones never lock in an open
+    region (owner: open regions are here to stay), so grey only ever means done.
+  - Market: buy and sell rows use the bag's `item-btn` layout with `ItemIcon`.
+  - Battle items: when the target is the active creature the picker closes on submit and the
+    stage's HP bar plays the heal; a creature on the bench keeps the card slide, then closes.
+  - Arena pop-up, second pass (owner): only facts about the arena (the team tip is gone); the
+    type is in the facts list as a chip and, as art, a large tilted emblem behind the content
+    (`TypeEmblem`, one original shape per type and a star for a mixed arena, in
+    `--type-color`); the second button reads "Not now" when there is a battle.
+- **D208. The trainers near an arena come first** (owner, GDD v1.35). An arena POI has
+  `guards`: trainer POIs that must be beaten before its junior. Chosen as the two trainers
+  closest to the arena within its zone; Stige (arena 3) has only one trainer in its zone (the
+  next is 1.7 km away in another zone), so it has one. `trainerStatus` returns
+  `{ kind: 'guarded', trainers }` (the unbeaten ones' trainer ids) after "beaten" and before
+  the team checks, so a won arena still says won and the nearby trainers are named before the
+  team size. `checkContent` requires each guard to be a trainer POI in the arena's zone.
+  Odense only: Svendborg's arenas have no `guards` yet (update queue). The dev hooks
+  `beatTrainers` and `beatGuards` let e2e tests skip them.

@@ -3,13 +3,13 @@ import { creatureSvg, hintMarkerSvg, markerSvg } from './creature';
 import { artInput } from './inputs';
 import { badgeSvg, type BadgeRegion } from './badges';
 export { BADGE_REGIONS, BADGES, type BadgeRegion } from './badges';
-import { stampSvg, type StampKind } from './stamps';
+import { DONE_STAMP_KINDS, stampSvg, type StampKind } from './stamps';
 import { AssetManifestSchema, type AssetEntry } from './manifest';
 
 export { creatureSvg, hintMarkerSvg, markerSvg } from './creature';
 export type { CreatureArtInput } from './creature';
 export { artInput } from './inputs';
-export { stampSvg, STAMP_KINDS, type StampKind } from './stamps';
+export { DONE_STAMP_KINDS, stampSvg, STAMP_KINDS, type StampKind } from './stamps';
 export { badgeSvg } from './badges';
 export {
   ALLOWED_LICENCES,
@@ -61,6 +61,8 @@ function fileEntry(file: string): AssetEntry {
 
 /** POI map stamp (64×64). `done` = beaten trainer / won arena. */
 export function stampUrl(kind: StampKind, done = false): string {
+  // only trainers and arenas have a done look (owner)
+  done = done && DONE_STAMP_KINDS.includes(kind);
   fileEntry(`generated/stamps/${kind}${done ? '_done' : ''}.svg`);
   return cached(`p:${kind}:${done}`, () => toDataUrl(stampSvg(kind, done)));
 }

@@ -11,6 +11,7 @@
       "radius": 80,
       "arena": 1,
       "trainers": ["arena1_junior", "leader_folk"],
+      "guards": ["trainer_lise", "trainer_niels"],
       "verified": false,
       "note": "Kongens Have, centre of the park (OSM leisure=park centroid); open lawn and paths, away from Østre Stationsvej"
     },
@@ -24,6 +25,7 @@
       "radius": 80,
       "arena": 2,
       "trainers": ["arena2_junior", "leader_stone"],
+      "guards": ["trainer_r2a", "trainer_mads"],
       "verified": false,
       "note": "Næsbyhoved Slotsbanke, the medieval castle mound in Næsbyhoved Skov by Odense Å (P22, moved from Klosterhaven); check paths and step-free access on site"
     },
@@ -37,6 +39,7 @@
       "radius": 80,
       "arena": 3,
       "trainers": ["arena3_junior", "leader_water"],
+      "guards": ["trainer_r4c"],
       "verified": false,
       "note": "Stige Ø, the island in Odense Fjord (recreation area, OSM way 353799265), its southern part by the slipway (P22) (D168: POI at the arena site; check on site)"
     },
@@ -50,6 +53,7 @@
       "radius": 80,
       "arena": 4,
       "trainers": ["arena4_junior", "leader_grove"],
+      "guards": ["trainer_r46a", "trainer_r25b"],
       "verified": false,
       "note": "H.C. Andersen Skoven, the young fairy-tale forest by Lungs Grave (P22) (D168: POI at the arena site; check on site)"
     },
@@ -63,6 +67,7 @@
       "radius": 80,
       "arena": 5,
       "trainers": ["arena5_junior", "leader_spirit"],
+      "guards": ["trainer_r47a", "trainer_r43a"],
       "verified": false,
       "note": "Sneglehøjen at Hollufgård: the sculpture park, mill and manor (P22) (D168: POI at the arena site; check on site)"
     },
@@ -76,6 +81,7 @@
       "radius": 80,
       "arena": 6,
       "trainers": ["arena6_junior", "leader_fire"],
+      "guards": ["trainer_r42a", "trainer_r13b"],
       "verified": false,
       "note": "Den Fynske Landsby entrance (OSM node 5314590418): the village smithy (P22: now arena 6) (D168: POI at the arena site; check on site)"
     },
@@ -89,6 +95,7 @@
       "radius": 80,
       "arena": 7,
       "trainers": ["arena7_junior", "leader_mixed"],
+      "guards": ["trainer_r21b", "trainer_r15a"],
       "verified": false,
       "note": "Outside Odense Zoo's entrance (OSM node 4519017876); mixed arena (P22: now arena 7) (D168: POI at the arena site; check on site)"
     },
@@ -102,6 +109,7 @@
       "radius": 80,
       "arena": 8,
       "trainers": ["arena8_junior", "leader_storm"],
+      "guards": ["trainer_r15b", "trainer_r23c"],
       "verified": false,
       "note": "Viewpoint hill of Tusindårsskoven, the Millennium Forest (P22) (D168: POI at the arena site; check on site)"
     },

@@ -414,7 +414,7 @@
   "townMap.needs": "Kræver",
   "townMap.needsBadge": "{badge}",
   "townMap.badgeEarned": "Intet: {badge} er dit",
-  "townMap.arenaOpen": "Åben: besejr juniortræneren og så lederen",
+  "townMap.arenaOpen": "Åben: besejr trænerne i nærheden, juniortræneren og så lederen",
   "townMap.arenaLabel": "Arenaen ved {place}",
   "townMap.later": "Åbner i en senere opdatering",
   "townMap.restOpen": "Intet: fri adgang for alle",
@@ -614,7 +614,7 @@
   "onboarding.location.howIos": "På iPhone: Indstillinger → Anonymitet og sikkerhed → Lokalitetstjenester: slå dem til, og vælg \"Når appen er i brug\" under Safari-websteder. Hvis Safari spurgte før, og du sagde nej: tryk på \"aA\" ved adressen → Indstillinger for websted → Lokalitet → Tillad. Prøv så igen.",
   "onboarding.location.retry": "Prøv igen",
   "townMap.challenge": "Udfordring",
-  "townMap.arenaSteps": "Besejr juniortræneren, så lederen",
+  "townMap.arenaSteps": "Besejr trænerne i nærheden, juniortræneren og så lederen",
   "welcome.try.arenas": "Vind de otte arenaer i den rækkefølge, du vil. Hver leder stiller med et stærkere hold for hvert mærke, du allerede har.",
   "arena.tier.none": "Du har ingen mærker endnu, så lederen stiller med sit letteste hold.",
   "arena.tier.one": "Du har 1 mærke, så lederen stiller med et stærkere hold.",
@@ -643,5 +643,12 @@
   "storage.cantStoreTitle": "Kan ikke sættes i opbevaring",
   "storage.cantStoreLast": "{name} kan ikke sættes i opbevaring, fordi det er det eneste væsen på holdet.",
   "storage.askTake": "Vil du tage {name} ud?",
-  "storage.pickSwap": "Holdet er fuldt. Hvem skal {name} bytte plads med?"
+  "storage.pickSwap": "Holdet er fuldt. Hvem skal {name} bytte plads med?",
+  "arena.mixed": "Blandet",
+  "arena.trainersBeaten": "Trænere slået: {n} af {of}",
+  "arena.badgeWon": "Vundet",
+  "arena.leaderWaits": "Arenaens leder venter nu på dig. Tryk på arenaen, når du er klar.",
+  "trainer.notNow": "Ikke nu",
+  "arena.typeLabel": "Type:",
+  "arena.guarded": "Arenaen tager imod dig, når du har slået trænerne i nærheden: {names}."
 }

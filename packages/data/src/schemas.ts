@@ -387,6 +387,11 @@ export const PoiSchema = z.discriminatedUnion('kind', [
       arena: z.number().int().min(1).max(8),
       /** Junior trainers first, the leader last. */
       trainers: z.array(id).min(2),
+      /**
+       * Trainer POIs near the arena that must be beaten before its battles (owner, GDD v1.35):
+       * the two closest in the arena's zone.
+       */
+      guards: z.array(id).max(2).optional(),
     })
     .strict(),
   z

@@ -2746,3 +2746,92 @@ img.shiny,
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* The arena pop-up (owner): the arena's type colour as a glow and fine stripes behind the
+   card, the badge large beside the type label. */
+.arena-modal .modal-card {
+  border-color: color-mix(in srgb, var(--type-color) 70%, var(--line-strong));
+  background:
+    radial-gradient(
+      120% 75% at 100% 0%,
+      color-mix(in srgb, var(--type-color) 55%, transparent),
+      transparent 65%
+    ),
+    repeating-linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--type-color) 12%, transparent) 0 10px,
+      transparent 10px 22px
+    ),
+    var(--card);
+}
+.arena-hero {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.arena-badge {
+  flex: none;
+  width: 76px;
+  height: 76px;
+  filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.3));
+}
+.arena-hero-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-1);
+  font-weight: 700;
+}
+/* the type's emblem, large and tilted behind the facts */
+.arena-modal .modal-card {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.arena-modal .modal-card > :not(.arena-art) {
+  position: relative;
+  z-index: 1;
+}
+.arena-art {
+  position: absolute;
+  z-index: 0;
+  top: -30px;
+  right: -36px;
+  width: 230px;
+  height: 230px;
+  color: var(--type-color);
+  opacity: 0.55;
+  transform: rotate(-12deg);
+  pointer-events: none;
+}
+.arena-facts .type-chip {
+  display: inline-block;
+}
+.arena-facts {
+  margin: 0;
+  padding-left: 1.1em;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* Trainer pop-up (owner): plain, the trainer's stamp and place, then what they say. */
+.trainer-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.trainer-quote {
+  margin: 0;
+  padding: var(--sp-2) var(--sp-3);
+  border-left: 4px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  font-style: italic;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.trainer-quote strong {
+  font-style: normal;
+}

@@ -16,6 +16,7 @@ import {
   stampUrl,
   badgeUrl,
   STAMP_KINDS,
+  DONE_STAMP_KINDS,
 } from '../src/index';
 
 const root = (p: string) => fileURLToPath(new URL(`../${p}`, import.meta.url));
@@ -124,6 +125,16 @@ describe('POI stamps and badges (M2b)', () => {
     for (let a = 1; a <= 8; a++) {
       expect(badgeUrl(a)).toMatch(/^data:image\/svg\+xml/);
       expect(badgeUrl(a, false)).toMatch(/^data:image\/svg\+xml/);
+    }
+  });
+
+  it('only trainers and arenas have a done (grey) stamp (owner); places never look done', () => {
+    expect([...DONE_STAMP_KINDS].sort()).toEqual(['arena', 'trainer']);
+    for (const kind of STAMP_KINDS) {
+      const done = existsSync(root(`generated/stamps/${kind}_done.svg`));
+      expect(done).toBe(DONE_STAMP_KINDS.includes(kind));
+      if (!DONE_STAMP_KINDS.includes(kind)) expect(stampUrl(kind, true)).toBe(stampUrl(kind));
+      else expect(stampUrl(kind, true)).not.toBe(stampUrl(kind));
     }
   });
 });
