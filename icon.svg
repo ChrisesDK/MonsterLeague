@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Odense Monster League logo: the arena badge rosette with an empty centre. Own work. -->
+  <rect width="512" height="512" rx="112" fill="#1b2130"/><g transform="translate(32.0 32.0) scale(7.0)"><g fill="#f5ecd7" stroke="#2a1f16" stroke-width="2.2"><circle cx="54.00" cy="32.00" r="7"/><circle cx="51.05" cy="43.00" r="7"/><circle cx="43.00" cy="51.05" r="7"/><circle cx="32.00" cy="54.00" r="7"/><circle cx="21.00" cy="51.05" r="7"/><circle cx="12.95" cy="43.00" r="7"/><circle cx="10.00" cy="32.00" r="7"/><circle cx="12.95" cy="21.00" r="7"/><circle cx="21.00" cy="12.95" r="7"/><circle cx="32.00" cy="10.00" r="7"/><circle cx="43.00" cy="12.95" r="7"/><circle cx="51.05" cy="21.00" r="7"/></g><circle cx="32" cy="32" r="19" fill="#b8322a" stroke="#2a1f16" stroke-width="2.6"/><circle cx="32" cy="32" r="13" fill="#f5ecd7" stroke="#2a1f16" stroke-width="2.2"/></g>
+</svg>
